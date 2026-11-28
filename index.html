@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEXCRAFT.TECH — Apex DentalCraft | Open-Source Native Dental CAD</title>
+  <meta name="description" content="Apex DentalCraft: CAD dental nativo en Rust y OpenGL 3.3 bajo licencia GPLv3. Portable (~25 MB), 100% offline y sin necesidad de GPU dedicada." />
+
+  <!-- Fonts: Inter (Neo-Grotesque) & JetBrains Mono (Technical Labels) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — APEXDARK (DEFAULT) & APEXLIGHT
+       ========================================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg-primary: #190321;
+      --bg-surface: #23062E;
+      --bg-surface-hover: #2C093A;
+      --text-primary: #F2EAD3;
+      --text-secondary: #C8B8A6;
+      --accent: #B565F5;
+      --accent-soft: rgba(181, 101, 245, 0.16);
+      --accent-text: #190321;
+      --border-hairline: rgba(242, 234, 211, 0.14);
+      --border-strong: rgba(242, 234, 211, 0.30);
+      --grid-line: rgba(242, 234, 211, 0.045);
+      --canvas-bg: #13021A;
+      --status-ok: #5EEAD4;
+      --status-warn: #FBBF24;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #F6F0E2;
+      --bg-surface: #EFE6D2;
+      --bg-surface-hover: #E6DABF;
+      --text-primary: #190321;
+      --text-secondary: #4A2C55;
+      --accent: #7B2CBF;
+      --accent-soft: rgba(123, 44, 191, 0.12);
+      --accent-text: #F6F0E2;
+      --border-hairline: rgba(25, 3, 33, 0.14);
+      --border-strong: rgba(25, 3, 33, 0.32);
+      --grid-line: rgba(25, 3, 33, 0.05);
+      --canvas-bg: #EAE0CA;
+      --status-ok: #0F766E;
+      --status-warn: #B45309;
+    }
+
+    /* Base & Swiss Modular Grid */
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    /* Hairline & Surface Helpers */
+    .swiss-border {
+      border-color: var(--border-hairline);
+    }
+    .swiss-border-strong {
+      border-color: var(--border-strong);
+    }
+    .swiss-surface {
+      background-color: var(--bg-surface);
+    }
+    .swiss-surface-hover:hover {
+      background-color: var(--bg-surface-hover);
+    }
+    .text-main {
+      color: var(--text-primary);
+    }
+    .text-muted {
+      color: var(--text-secondary);
+    }
+    .text-accent {
+      color: var(--accent);
+    }
+    .bg-accent {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .bg-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      background-color: transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-outline:hover {
+      background-color: var(--bg-surface);
+      border-color: var(--accent);
+    }
+
+    /* Viewport Canvas Cursor */
+    #cad-canvas {
+      cursor: grab;
+      touch-action: none;
+    }
+    #cad-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Toast Notification */
+    #swiss-toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500/30">
+
+  <!-- ========================================================================
+       STICKY TOP NAVIGATION BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-50 border-b swiss-border backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-primary) 86%, transparent);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Mark -->
+      <a href="#top" class="flex items-center gap-3 group focus:outline-none">
+        <span class="w-4 h-4 bg-accent inline-block rounded-[2px] transition-transform group-hover:rotate-45" aria-hidden="true"></span>
+        <span class="font-mono text-sm sm:text-base font-semibold tracking-wider text-main">APEXCRAFT.TECH</span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-7 text-xs font-mono uppercase tracking-widest text-muted" aria-label="Primary">
+        <a href="#software" class="hover:text-main transition-colors" data-i18n="nav_software">Software</a>
+        <a href="#specs" class="hover:text-main transition-colors" data-i18n="nav_specs">Specs</a>
+        <a href="#cursos" class="hover:text-main transition-colors" data-i18n="nav_courses">Cursos</a>
+        <a href="#roadmap" class="hover:text-main transition-colors" data-i18n="nav_roadmap">Roadmap</a>
+      </nav>
+
+      <!-- Controls: Theme, Language, GitHub -->
+      <div class="flex items-center gap-2">
+        <!-- Language Toggle -->
+        <button
+          id="lang-toggle"
+          type="button"
+          class="px-2.5 py-1.5 rounded border swiss-border font-mono text-xs text-main swiss-surface-hover transition-colors"
+          aria-label="Toggle language"
+        >
+          ES / EN
+        </button>
+
+        <!-- Theme Toggle -->
+        <button
+          id="theme-toggle"
+          type="button"
+          class="px-2.5 py-1.5 rounded border swiss-border font-mono text-xs text-main swiss-surface-hover transition-colors flex items-center gap-1.5"
+          aria-label="Toggle theme"
+        >
+          <span id="theme-indicator" class="w-2 h-2 rounded-full bg-accent inline-block"></span>
+          <span id="theme-label">ApexDark</span>
+        </button>
+
+        <!-- GitHub Button -->
+        <a
+          href="https://github.com/amengarci/Apex-DentalCraft"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded border swiss-border-strong font-mono text-xs font-medium text-main swiss-surface-hover transition-colors"
+        >
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.1-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.03 11.03 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+
+        <!-- Mobile Menu Button -->
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="md:hidden p-2 rounded border swiss-border text-main"
+          aria-label="Menu"
+          aria-expanded="false"
+        >
+          <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t swiss-border swiss-surface px-4 py-3 space-y-2 font-mono text-xs uppercase tracking-widest">
+      <a href="#software" class="block py-2 text-muted hover:text-main" data-i18n="nav_software">Software</a>
+      <a href="#specs" class="block py-2 text-muted hover:text-main" data-i18n="nav_specs">Specs</a>
+      <a href="#cursos" class="block py-2 text-muted hover:text-main" data-i18n="nav_courses">Cursos</a>
+      <a href="#roadmap" class="block py-2 text-muted hover:text-main" data-i18n="nav_roadmap">Roadmap</a>
+      <a href="https://github.com/amengarci/Apex-DentalCraft" target="_blank" rel="noopener noreferrer" class="block py-2 text-accent">GitHub →</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ======================================================================
+         HERO SECTION
+         ====================================================================== -->
+    <section id="software" class="border-b swiss-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Left Column: Typography & CTAs -->
+          <div class="lg:col-span-7 space-y-7">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded border swiss-border swiss-surface font-mono text-[11px] uppercase tracking-widest text-accent">
+              <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+              <span data-i18n="hero_eyebrow">OPEN-SOURCE DENTAL CAD · RUST + OPENGL 3.3 · GPLv3</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05] text-main" data-i18n="hero_title">
+              CAD Dental Nativo. Abierto. Sin Ataduras.
+            </h1>
+
+            <p class="text-base sm:text-lg text-muted max-w-2xl leading-relaxed" data-i18n="hero_sub">
+              Apex DentalCraft es un software CAD dental de escritorio en un paquete portable de ~25 MB, 100% offline, para diseñar coronas, puentes, carillas, inlays/onlays y encerados de diagnóstico. Corre fluido incluso en gráficos integrados.
+            </p>
+
+            <!-- CTA Row -->
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="https://github.com/amengarci/Apex-DentalCraft/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary px-6 py-3.5 rounded font-mono text-xs sm:text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2.5"
+              >
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+                </svg>
+                <span data-i18n="cta_download">Descargar Portable (.zip)</span>
+              </a>
+
+              <a
+                href="https://github.com/amengarci/Apex-DentalCraft"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline px-6 py-3.5 rounded font-mono text-xs sm:text-sm font-medium uppercase tracking-wider inline-flex items-center gap-2"
+              >
+                <span data-i18n="cta_github">Ver en GitHub</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+
+            <!-- Spec Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 border swiss-border rounded overflow-hidden swiss-surface">
+              <div class="p-3.5 border-b sm:border-b-0 border-r swiss-border">
+                <div class="font-mono text-xs font-semibold text-main" data-i18n="spec_1_val">~25 MB Portable</div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted mt-0.5" data-i18n="spec_1_lbl">Sin instalador</div>
+              </div>
+              <div class="p-3.5 border-b sm:border-b-0 sm:border-r swiss-border">
+                <div class="font-mono text-xs font-semibold text-main" data-i18n="spec_2_val">100% Offline</div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted mt-0.5" data-i18n="spec_2_lbl">Cero nube</div>
+              </div>
+              <div class="p-3.5 border-r swiss-border">
+                <div class="font-mono text-xs font-semibold text-main" data-i18n="spec_3_val">Sin GPU Dedicada</div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted mt-0.5" data-i18n="spec_3_lbl">OpenGL 3.3+</div>
+              </div>
+              <div class="p-3.5">
+                <div class="font-mono text-xs font-semibold text-main" data-i18n="spec_4_val">Licencia GPLv3</div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted mt-0.5" data-i18n="spec_4_lbl">Código abierto</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Interactive CAD Viewport Mockup -->
+          <div class="lg:col-span-5">
+            <div class="rounded border swiss-border-strong swiss-surface overflow-hidden shadow-2xl">
+              <!-- Viewport Top Chrome -->
+              <div class="px-4 py-2.5 border-b swiss-border flex items-center justify-between font-mono text-[11px]">
+                <div class="flex items-center gap-2 text-muted">
+                  <span class="w-2 h-2 rounded-full bg-accent"></span>
+                  <span>VIEWPORT // #16_CROWN.apexscene</span>
+                </div>
+                <span class="text-accent">v0.3.5</span>
+              </div>
+
+              <!-- Interactive Canvas Area -->
+              <div class="relative w-full aspect-[4/3]" style="background-color: var(--canvas-bg);">
+                <canvas id="cad-canvas" class="w-full h-full block"></canvas>
+
+                <!-- Top-Left HUD Badges -->
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
+                  <span class="px-2 py-0.5 rounded border swiss-border font-mono text-[10px] backdrop-blur-sm" style="background-color: color-mix(in srgb, var(--bg-primary) 78%, transparent); color: var(--status-ok);">
+                    FPS: <span id="hud-fps">120</span>
+                  </span>
+                  <span class="px-2 py-0.5 rounded border swiss-border font-mono text-[10px] backdrop-blur-sm" style="background-color: color-mix(in srgb, var(--bg-primary) 78%, transparent); color: var(--text-primary);">
+                    Folds: 0
+                  </span>
+                  <span class="px-2 py-0.5 rounded border swiss-border font-mono text-[10px] backdrop-blur-sm" style="background-color: color-mix(in srgb, var(--bg-primary) 78%, transparent); color: var(--accent);">
+                    Watertight
+                  </span>
+                </div>
+
+                <!-- Bottom-Right Interactive Toggles -->
+                <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+                  <button
+                    id="toggle-axis-btn"
+                    type="button"
+                    class="px-2.5 py-1 rounded border swiss-border-strong font-mono text-[10px] uppercase tracking-wider text-main backdrop-blur-sm transition-colors"
+                    style="background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent);"
+                    data-i18n="hud_axis"
+                  >
+                    Eje 3D: ON
+                  </button>
+                  <button
+                    id="toggle-wire-btn"
+                    type="button"
+                    class="px-2.5 py-1 rounded border swiss-border-strong font-mono text-[10px] uppercase tracking-wider text-main backdrop-blur-sm transition-colors"
+                    style="background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent);"
+                    data-i18n="hud_wire"
+                  >
+                    Malla: ON
+                  </button>
+                </div>
+
+                <!-- Bottom-Left Drag Hint -->
+                <div class="absolute bottom-3 left-3 font-mono text-[10px] text-muted pointer-events-none hidden sm:block" data-i18n="hud_drag">
+                  Arrastra para orbitar
+                </div>
+              </div>
+
+              <!-- Viewport Bottom Status Bar -->
+              <div class="px-4 py-2 border-t swiss-border flex items-center justify-between font-mono text-[10px] text-muted">
+                <span>AXIS: [0.04, 0.12, 0.99]</span>
+                <span data-i18n="hud_status">UNDERCUT: 0.00 mm (FREE)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 01 — ARQUITECTURA & CAPACIDADES
+         ====================================================================== -->
+    <section id="specs" class="border-b swiss-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <!-- Asymmetric Swiss Section Header -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12 items-end">
+          <div class="lg:col-span-4">
+            <div class="font-mono text-xs uppercase tracking-widest text-accent mb-2">01 // SPECS</div>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-main" data-i18n="s1_title">
+              Arquitectura &amp; Capacidades
+            </h2>
+          </div>
+          <div class="lg:col-span-8">
+            <p class="text-sm sm:text-base text-muted max-w-2xl" data-i18n="s1_desc">
+              Diseñado desde cero en Rust para ofrecer precisión geométrica de laboratorio sin el peso, el costo ni las restricciones de licenciamiento del CAD tradicional.
+            </p>
+          </div>
+        </div>
+
+        <!-- 6-Card Swiss Hairline Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l swiss-border rounded overflow-hidden">
+          <!-- Card 1 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.1</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c1_title">Nativo en Rust</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c1_desc">
+              ~25 MB en descarga portable (~100 MB descomprimido). Cero instaladores, arranque instantáneo y estabilidad de memoria nativa.
+            </p>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.2</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c2_title">Eje de Inserción &amp; Socavados</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c2_desc">
+              Flecha 3D con capa X-ray, Auto Eje multiescala, fijación desde vista de cámara, eje común de puente y mapa de retención en tiempo real.
+            </p>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.3</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c3_title">Restauraciones Completas</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c3_desc">
+              Coronas monolíticas, puentes múltiples con conectores, carillas abiertas sin cierre lingual e inlays/onlays con envolvente esférica de Minkowski.
+            </p>
+          </article>
+
+          <!-- Card 4 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.4</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c4_title">Esculpido &amp; Proximidad</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c4_desc">
+              Motor de esculpido libre con bloqueo automático de margen, mapa de grosores mínimos y análisis de proximidad y colisión oclusal.
+            </p>
+          </article>
+
+          <!-- Card 5 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.5</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c5_title">Hardware Accesible</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c5_desc">
+              Renderizado ligero en OpenGL 3.3+. Funciona con fluidez en laptops con gráficos integrados, sin dongles físicos ni suscripciones mensuales.
+            </p>
+          </article>
+
+          <!-- Card 6 -->
+          <article class="p-6 sm:p-7 border-r border-b swiss-border swiss-surface swiss-surface-hover transition-colors">
+            <div class="font-mono text-xs text-accent mb-4">01.6</div>
+            <h3 class="text-lg font-semibold text-main mb-2" data-i18n="c6_title">Estándar Abierto</h3>
+            <p class="text-sm text-muted leading-relaxed" data-i18n="c6_desc">
+              Proyectos autocontenidos en formato .apexscene y exportación STL 100% watertight (Folds: 0) lista para fresado CAM o impresión 3D.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 02 — CURSOS TÉCNICOS
+         ====================================================================== -->
+    <section id="cursos" class="border-b swiss-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <!-- Asymmetric Swiss Section Header -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12 items-end">
+          <div class="lg:col-span-4">
+            <div class="font-mono text-xs uppercase tracking-widest text-accent mb-2">02 // ACADEMY</div>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-main" data-i18n="s2_title">
+              Cursos Técnicos
+            </h2>
+          </div>
+          <div class="lg:col-span-8">
+            <p class="text-sm sm:text-base text-muted max-w-2xl" data-i18n="s2_desc">
+              Ruta de formación progresiva basada en casos clínicos reales. Empieza gratis con los fundamentos portables y escala hacia producción de laboratorio.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3-Column Tier Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Tier 01: Básico -->
+          <div class="rounded border swiss-border swiss-surface p-7 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-5">
+                <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="t1_level">Nivel 01 · Básico</span>
+                <span class="px-2.5 py-0.5 rounded bg-accent-soft font-mono text-[11px] font-semibold uppercase tracking-wider" data-i18n="t1_badge">Gratuito</span>
+              </div>
+              <div class="text-3xl font-extrabold text-main mb-3" data-i18n="t1_price">GRATIS</div>
+              <p class="text-sm text-muted mb-6 leading-relaxed" data-i18n="t1_desc">
+                Instalación portable, navegación 3D, limpieza de modelos, trazado de márgenes y diseño de tu primera corona individual lista para imprimir o fresar.
+              </p>
+              <ul class="space-y-2.5 text-sm text-main border-t swiss-border pt-5 mb-8 font-mono text-xs">
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t1_f1">Despliegue portable y temas Claro/Oscuro</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t1_f2">Odontograma FDI y zócalos / Hollow</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t1_f3">Corona monolítica y exportación STL</span></li>
+              </ul>
+            </div>
+            <a
+              href="#cursos"
+              data-course="Nivel 01 · Básico (Gratuito)"
+              class="course-cta btn-primary w-full py-3 rounded font-mono text-xs font-semibold uppercase tracking-wider text-center block"
+              data-i18n="t1_cta"
+            >
+              Acceder Gratis →
+            </a>
+          </div>
+
+          <!-- Tier 02: Intermedio -->
+          <div class="rounded border swiss-border-strong swiss-surface p-7 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-5">
+                <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="t2_level">Nivel 02 · Intermedio</span>
+                <span class="px-2.5 py-0.5 rounded border swiss-border-strong font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">PRO</span>
+              </div>
+              <div class="text-3xl font-extrabold text-main mb-3">PRO</div>
+              <p class="text-sm text-muted mb-6 leading-relaxed" data-i18n="t2_desc">
+                Prótesis fija clínica de producción: puentes múltiples, dimensionamiento de conectores, eje común de inserción, carillas e inlays/onlays.
+              </p>
+              <ul class="space-y-2.5 text-sm text-main border-t swiss-border pt-5 mb-8 font-mono text-xs">
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t2_f1">Eje común de puente y bloqueo de socavados</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t2_f2">Conectores y esculpido en vivo sin fugas</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t2_f3">Carillas laminares e inlays/onlays</span></li>
+              </ul>
+            </div>
+            <a
+              href="#cursos"
+              data-course="Nivel 02 · Intermedio (PRO)"
+              class="course-cta btn-outline w-full py-3 rounded font-mono text-xs font-semibold uppercase tracking-wider text-center block"
+              data-i18n="t2_cta"
+            >
+              Ver Programa PRO →
+            </a>
+          </div>
+
+          <!-- Tier 03: Avanzado -->
+          <div class="rounded border swiss-border swiss-surface p-7 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-5">
+                <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="t3_level">Nivel 03 · Avanzado</span>
+                <span class="px-2.5 py-0.5 rounded border swiss-border font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">MASTER</span>
+              </div>
+              <div class="text-3xl font-extrabold text-main mb-3">MASTER</div>
+              <p class="text-sm text-muted mb-6 leading-relaxed" data-i18n="t3_desc">
+                Encerado diagnóstico completo, auditoría CAM pre-fresado, control de proximidad oclusal y resolución de casos clínicos complejos.
+              </p>
+              <ul class="space-y-2.5 text-sm text-main border-t swiss-border pt-5 mb-8 font-mono text-xs">
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t3_f1">Encerado diagnóstico y mock-ups 3D</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t3_f2">Auditoría de espesores y proximidad</span></li>
+                <li class="flex items-start gap-2"><span class="text-accent">+</span><span data-i18n="t3_f3">Recuperación de escaneos complejos</span></li>
+              </ul>
+            </div>
+            <a
+              href="#cursos"
+              data-course="Nivel 03 · Avanzado (MASTER)"
+              class="course-cta btn-outline w-full py-3 rounded font-mono text-xs font-semibold uppercase tracking-wider text-center block"
+              data-i18n="t3_cta"
+            >
+              Ver Programa MASTER →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 03 — HOJA DE RUTA (ROADMAP v0.3.5 → v1.0.0)
+         ====================================================================== -->
+    <section id="roadmap" class="border-b swiss-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <!-- Asymmetric Swiss Section Header -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12 items-end">
+          <div class="lg:col-span-4">
+            <div class="font-mono text-xs uppercase tracking-widest text-accent mb-2">03 // ROADMAP</div>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-main" data-i18n="s3_title">
+              Hoja de Ruta
+            </h2>
+          </div>
+          <div class="lg:col-span-8">
+            <p class="text-sm sm:text-base text-muted max-w-2xl" data-i18n="s3_desc">
+              Evolución pública y modular hacia la versión v1.0.0. Cada hito se libera en formato portable con código fuente abierto en GitHub.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabular Swiss Timeline -->
+        <div class="border swiss-border rounded overflow-hidden swiss-surface">
+          <!-- Row 1: v0.3.5 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 border-b swiss-border items-center">
+            <div class="md:col-span-3 flex items-center gap-3">
+              <span class="font-mono text-sm font-bold text-main">v0.3.5</span>
+              <span class="px-2 py-0.5 rounded bg-accent-soft font-mono text-[10px] font-semibold uppercase tracking-wider" data-i18n="r_current">Actual</span>
+            </div>
+            <div class="md:col-span-9 text-sm text-main" data-i18n="r1_desc">
+              Eje de inserción 3D (Auto Eje, Fijar desde Vista y Eje Común), mapa de socavados en tiempo real y flujo estabilizado de puentes.
+            </div>
+          </div>
+
+          <!-- Row 2: v0.4.0 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 border-b swiss-border items-center">
+            <div class="md:col-span-3">
+              <span class="font-mono text-sm font-semibold text-muted">v0.4.0</span>
+            </div>
+            <div class="md:col-span-9 text-sm text-muted" data-i18n="r2_desc">
+              Encerado de diagnóstico (Diagnostic Wax-Up), colocación multi-pieza en cadena, simetría bilateral en espejo y exportación de mock-ups.
+            </div>
+          </div>
+
+          <!-- Row 3: v0.5.0 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 border-b swiss-border items-center">
+            <div class="md:col-span-3">
+              <span class="font-mono text-sm font-semibold text-muted">v0.5.0</span>
+            </div>
+            <div class="md:col-span-9 text-sm text-muted" data-i18n="r3_desc">
+              Carillas, inlays y onlays completos, ventana de ajuste de mordida con Gizmo de arcadas y mapa de proximidad estilo 3Shape.
+            </div>
+          </div>
+
+          <!-- Row 4: v0.6.0–v0.9.0 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 border-b swiss-border items-center">
+            <div class="md:col-span-3">
+              <span class="font-mono text-sm font-semibold text-muted">v0.6.0 – v0.9.0</span>
+            </div>
+            <div class="md:col-span-9 text-sm text-muted" data-i18n="r4_desc">
+              Prótesis sobre implante con chimenea, visor tipo Meshmixer integrado en tiempo real, modelos con dados (troqueles), barras metálicas y removibles.
+            </div>
+          </div>
+
+          <!-- Row 5: v1.0.0 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 items-center">
+            <div class="md:col-span-3">
+              <span class="font-mono text-sm font-bold text-accent">v1.0.0</span>
+            </div>
+            <div class="md:col-span-9 text-sm text-main" data-i18n="r5_desc">
+              Articulador virtual dinámico, enfilado de dientes, dentaduras totales (removibles y sobre implante) e integración de IA vía protocolo MCP.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FOOTER / SWISS COLOPHON
+       ======================================================================== -->
+  <footer class="py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-6 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 bg-accent inline-block rounded-[2px]"></span>
+            <span class="font-mono text-sm font-semibold tracking-wider text-main">apexcraft.tech · Apex DentalCraft</span>
+          </div>
+          <p class="font-mono text-xs text-muted max-w-md" data-i18n="footer_colophon">
+            Software libre de diseño CAD dental construido en Rust y OpenGL 3.3. Distribuido bajo licencia GNU GPLv3.
+          </p>
+        </div>
+
+        <div class="md:col-span-6 flex flex-wrap md:justify-end gap-6 font-mono text-xs uppercase tracking-wider text-muted">
+          <a href="https://github.com/amengarci/Apex-DentalCraft" target="_blank" rel="noopener noreferrer" class="hover:text-main transition-colors">GitHub Repo</a>
+          <a href="https://github.com/amengarci/Apex-DentalCraft/releases/latest" target="_blank" rel="noopener noreferrer" class="hover:text-main transition-colors">Releases</a>
+          <a href="https://github.com/amengarci/Apex-DentalCraft/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="hover:text-main transition-colors">License (GPLv3)</a>
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t swiss-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono text-[11px] text-muted">
+        <span>© 2026 APEXCRAFT.TECH</span>
+        <span>SWISS GRID // RUST + OPENGL 3.3 // GPLv3</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Subtle Toast Notification (replaces alert/confirm) -->
+  <div
+    id="swiss-toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded border swiss-border-strong swiss-surface shadow-xl font-mono text-xs text-main opacity-0 translate-y-3 pointer-events-none"
+  >
+    <span id="swiss-toast-text"></span>
+  </div>
+
+  <!-- ========================================================================
+       CLIENT-SIDE LOGIC: I18N, THEME TOGGLE & INTERACTIVE 3D CAD VIEWPORT
+       ======================================================================== -->
+  <script>
+    (function () {
+      /* ----------------------------------------------------------------------
+         1. TRANSLATIONS (ES DEFAULT / EN)
+         ---------------------------------------------------------------------- */
+      const i18n = {
+        es: {
+          nav_software: 'Software',
+          nav_specs: 'Specs',
+          nav_courses: 'Cursos',
+          nav_roadmap: 'Roadmap',
+          hero_eyebrow: 'OPEN-SOURCE DENTAL CAD · RUST + OPENGL 3.3 · GPLv3',
+          hero_title: 'CAD Dental Nativo. Abierto. Sin Ataduras.',
+          hero_sub: 'Apex DentalCraft es un software CAD dental de escritorio en un paquete portable de ~25 MB, 100% offline, para diseñar coronas, puentes, carillas, inlays/onlays y encerados de diagnóstico. Corre fluido incluso en gráficos integrados.',
+          cta_download: 'Descargar Portable (.zip)',
+          cta_github: 'Ver en GitHub',
+          spec_1_val: '~25 MB Portable',
+          spec_1_lbl: 'Sin instalador',
+          spec_2_val: '100% Offline',
+          spec_2_lbl: 'Cero nube',
+          spec_3_val: 'Sin GPU Dedicada',
+          spec_3_lbl: 'OpenGL 3.3+',
+          spec_4_val: 'Licencia GPLv3',
+          spec_4_lbl: 'Código abierto',
+          hud_axis_on: 'Eje 3D: ON',
+          hud_axis_off: 'Eje 3D: OFF',
+          hud_wire_on: 'Malla: ON',
+          hud_wire_off: 'Malla: OFF',
+          hud_drag: 'Arrastra para orbitar',
+          hud_status: 'SOCAVADO: 0.00 mm (LIBRE)',
+          s1_title: 'Arquitectura & Capacidades',
+          s1_desc: 'Diseñado desde cero en Rust para ofrecer precisión geométrica de laboratorio sin el peso, el costo ni las restricciones de licenciamiento del CAD tradicional.',
+          c1_title: 'Nativo en Rust',
+          c1_desc: '~25 MB en descarga portable (~100 MB descomprimido). Cero instaladores, arranque instantáneo y estabilidad de memoria nativa.',
+          c2_title: 'Eje de Inserción & Socavados',
+          c2_desc: 'Flecha 3D con capa X-ray, Auto Eje multiescala, fijación desde vista de cámara, eje común de puente y mapa de retención en tiempo real.',
+          c3_title: 'Restauraciones Completas',
+          c3_desc: 'Coronas monolíticas, puentes múltiples con conectores, carillas abiertas sin cierre lingual e inlays/onlays con envolvente esférica de Minkowski.',
+          c4_title: 'Esculpido & Proximidad',
+          c4_desc: 'Motor de esculpido libre con bloqueo automático de margen, mapa de grosores mínimos y análisis de proximidad y colisión oclusal.',
+          c5_title: 'Hardware Accesible',
+          c5_desc: 'Renderizado ligero en OpenGL 3.3+. Funciona con fluidez en laptops con gráficos integrados, sin dongles físicos ni suscripciones mensuales.',
+          c6_title: 'Estándar Abierto',
+          c6_desc: 'Proyectos autocontenidos en formato .apexscene y exportación STL 100% watertight (Folds: 0) lista para fresado CAM o impresión 3D.',
+          s2_title: 'Cursos Técnicos',
+          s2_desc: 'Ruta de formación progresiva basada en casos clínicos reales. Empieza gratis con los fundamentos portables y escala hacia producción de laboratorio.',
+          t1_level: 'Nivel 01 · Básico',
+          t1_badge: 'Gratuito',
+          t1_price: 'GRATIS',
+          t1_desc: 'Instalación portable, navegación 3D, limpieza de modelos, trazado de márgenes y diseño de tu primera corona individual lista para imprimir o fresar.',
+          t1_f1: 'Despliegue portable y temas Claro/Oscuro',
+          t1_f2: 'Odontograma FDI y zócalos / Hollow',
+          t1_f3: 'Corona monolítica y exportación STL',
+          t1_cta: 'Acceder Gratis →',
+          t2_level: 'Nivel 02 · Intermedio',
+          t2_desc: 'Prótesis fija clínica de producción: puentes múltiples, dimensionamiento de conectores, eje común de inserción, carillas e inlays/onlays.',
+          t2_f1: 'Eje común de puente y bloqueo de socavados',
+          t2_f2: 'Conectores y esculpido en vivo sin fugas',
+          t2_f3: 'Carillas laminares e inlays/onlays',
+          t2_cta: 'Ver Programa PRO →',
+          t3_level: 'Nivel 03 · Avanzado',
+          t3_desc: 'Encerado diagnóstico completo, auditoría CAM pre-fresado, control de proximidad oclusal y resolución de casos clínicos complejos.',
+          t3_f1: 'Encerado diagnóstico y mock-ups 3D',
+          t3_f2: 'Auditoría de espesores y proximidad',
+          t3_f3: 'Recuperación de escaneos complejos',
+          t3_cta: 'Ver Programa MASTER →',
+          s3_title: 'Hoja de Ruta',
+          s3_desc: 'Evolución pública y modular hacia la versión v1.0.0. Cada hito se libera en formato portable con código fuente abierto en GitHub.',
+          r_current: 'Actual',
+          r1_desc: 'Eje de inserción 3D (Auto Eje, Fijar desde Vista y Eje Común), mapa de socavados en tiempo real y flujo estabilizado de puentes.',
+          r2_desc: 'Encerado de diagnóstico (Diagnostic Wax-Up), colocación multi-pieza en cadena, simetría bilateral en espejo y exportación de mock-ups.',
+          r3_desc: 'Carillas, inlays y onlays completos, ventana de ajuste de mordida con Gizmo de arcadas y mapa de proximidad estilo 3Shape.',
+          r4_desc: 'Prótesis sobre implante con chimenea, visor tipo Meshmixer integrado en tiempo real, modelos con dados (troqueles), barras metálicas y removibles.',
+          r5_desc: 'Articulador virtual dinámico, enfilado de dientes, dentaduras totales (removibles y sobre implante) e integración de IA vía protocolo MCP.',
+          footer_colophon: 'Software libre de diseño CAD dental construido en Rust y OpenGL 3.3. Distribuido bajo licencia GNU GPLv3.',
+          toast_course: 'Próximamente disponible en la plataforma de cursos: '
+        },
+        en: {
+          nav_software: 'Software',
+          nav_specs: 'Specs',
+          nav_courses: 'Courses',
+          nav_roadmap: 'Roadmap',
+          hero_eyebrow: 'OPEN-SOURCE DENTAL CAD · RUST + OPENGL 3.3 · GPLv3',
+          hero_title: 'Native Dental CAD. Open. Unbound.',
+          hero_sub: 'Apex DentalCraft is a ~25 MB portable, 100% offline desktop dental CAD for designing crowns, bridges, veneers, inlays/onlays, and diagnostic wax-ups. Runs smoothly even on integrated graphics.',
+          cta_download: 'Download Portable (.zip)',
+          cta_github: 'View on GitHub',
+          spec_1_val: '~25 MB Portable',
+          spec_1_lbl: 'No installer',
+          spec_2_val: '100% Offline',
+          spec_2_lbl: 'Zero cloud',
+          spec_3_val: 'No Dedicated GPU',
+          spec_3_lbl: 'OpenGL 3.3+',
+          spec_4_val: 'GPLv3 License',
+          spec_4_lbl: 'Open source',
+          hud_axis_on: '3D Axis: ON',
+          hud_axis_off: '3D Axis: OFF',
+          hud_wire_on: 'Mesh: ON',
+          hud_wire_off: 'Mesh: OFF',
+          hud_drag: 'Drag to orbit',
+          hud_status: 'UNDERCUT: 0.00 mm (FREE)',
+          s1_title: 'Architecture & Capabilities',
+          s1_desc: 'Built from scratch in Rust to deliver lab-grade geometric precision without the bloat, cost, or licensing lock-in of legacy dental CAD.',
+          c1_title: 'Native Rust Engine',
+          c1_desc: '~25 MB portable download (~100 MB extracted). Zero installers, instant startup, and native memory safety.',
+          c2_title: 'Insertion Axis & Undercuts',
+          c2_desc: '3D X-ray vector arrow, multiscale Auto Axis, Set from View, common bridge insertion axis, and real-time undercut heatmap.',
+          c3_title: 'Full Restorations',
+          c3_desc: 'Monolithic crowns, multi-unit bridges with connectors, open labial veneers, and inlays/onlays with spherical Minkowski envelopes.',
+          c4_title: 'Sculpting & Proximity',
+          c4_desc: 'Free-form sculpting engine with automatic margin-seal locking, minimum thickness maps, and occlusal collision proximity.',
+          c5_title: 'Accessible Hardware',
+          c5_desc: 'Lightweight OpenGL 3.3+ renderer. Runs smoothly on laptops with integrated graphics—no physical dongles or monthly subscriptions.',
+          c6_title: 'Open Standard',
+          c6_desc: 'Self-contained .apexscene project files and 100% watertight STL export (Folds: 0) ready for CAM milling or 3D printing.',
+          s2_title: 'Technical Courses',
+          s2_desc: 'Progressive hands-on training built around real clinical cases. Start free with portable fundamentals and scale to full lab production.',
+          t1_level: 'Level 01 · Basic',
+          t1_badge: 'Free',
+          t1_price: 'FREE',
+          t1_desc: 'Portable setup, 3D navigation, scan cleanup, margin tracing, and designing your first single crown ready for milling or 3D printing.',
+          t1_f1: 'Portable deployment & Light/Dark themes',
+          t1_f2: 'FDI odontogram & solid/hollow bases',
+          t1_f3: 'Monolithic crown & STL export',
+          t1_cta: 'Start Free →',
+          t2_level: 'Level 02 · Intermediate',
+          t2_desc: 'Production fixed prosthodontics: multi-unit bridges, connector sizing, common insertion axis, veneers, and inlays/onlays.',
+          t2_f1: 'Common bridge axis & undercut blockout',
+          t2_f2: 'Connectors & live margin-locked sculpting',
+          t2_f3: 'Laminar veneers & inlays/onlays',
+          t2_cta: 'Explore PRO Track →',
+          t3_level: 'Level 03 · Advanced',
+          t3_desc: 'Full diagnostic wax-ups, pre-milling CAM auditing, occlusal proximity control, and solving complex clinical cases.',
+          t3_f1: 'Diagnostic wax-up & 3D mock-ups',
+          t3_f2: 'Thickness & proximity auditing',
+          t3_f3: 'Recovering noisy clinical scans',
+          t3_cta: 'Explore MASTER Track →',
+          s3_title: 'Roadmap',
+          s3_desc: 'Public, modular progression toward v1.0.0. Every milestone ships as a portable open-source release on GitHub.',
+          r_current: 'Current',
+          r1_desc: '3D insertion axis (Auto Axis, Set from View, Common Bridge Axis), real-time undercut heatmap, and stabilized bridge roundtrip.',
+          r2_desc: 'Diagnostic Wax-Up workflow, multi-tooth arch chain placement, bilateral mirror symmetry, and mock-up STL export.',
+          r3_desc: 'Full veneers, inlays & onlays, bite adjustment window with arch Gizmo, and 3Shape-style occlusal proximity map.',
+          r4_desc: 'Screw-retained implant prosthetics, integrated real-time Meshmixer-style editor, die-pin models, metal bars, and partials.',
+          r5_desc: 'Dynamic virtual articulator, tooth setup, full dentures (removable & implant-supported), and AI integration via MCP.',
+          footer_colophon: 'Free open-source dental CAD built in Rust and OpenGL 3.3. Distributed under the GNU GPLv3 license.',
+          toast_course: 'Coming soon on the course platform: '
+        }
+      };
+
+      let currentLang = 'es';
+      let showAxis = true;
+      let showWire = true;
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        const dict = i18n[lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        updateHudLabels();
+      }
+
+      function updateHudLabels() {
+        const dict = i18n[currentLang];
+        const axisBtn = document.getElementById('toggle-axis-btn');
+        const wireBtn = document.getElementById('toggle-wire-btn');
+        if (axisBtn) axisBtn.textContent = showAxis ? dict.hud_axis_on : dict.hud_axis_off;
+        if (wireBtn) wireBtn.textContent = showWire ? dict.hud_wire_on : dict.hud_wire_off;
+      }
+
+      document.getElementById('lang-toggle').addEventListener('click', () => {
+        applyLanguage(currentLang === 'es' ? 'en' : 'es');
+      });
+
+      /* ----------------------------------------------------------------------
+         2. THEME TOGGLE (APEXDARK / APEXLIGHT)
+         ---------------------------------------------------------------------- */
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeLabel = document.getElementById('theme-label');
+
+      themeBtn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        themeLabel.textContent = isDark ? 'ApexLight' : 'ApexDark';
+      });
+
+      /* ----------------------------------------------------------------------
+         3. MOBILE MENU & COURSE TOAST
+         ---------------------------------------------------------------------- */
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      mobileBtn.addEventListener('click', () => {
+        const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+        mobileBtn.setAttribute('aria-expanded', String(!expanded));
+        mobileMenu.classList.toggle('hidden');
+      });
+      mobileMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileMenu.classList.add('hidden');
+          mobileBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      let toastTimer = null;
+      const toastEl = document.getElementById('swiss-toast');
+      const toastText = document.getElementById('swiss-toast-text');
+
+      document.querySelectorAll('.course-cta').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const courseName = btn.getAttribute('data-course') || '';
+          toastText.textContent = i18n[currentLang].toast_course + courseName;
+          toastEl.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+          }, 3400);
+        });
+      });
+
+      /* ----------------------------------------------------------------------
+         4. INTERACTIVE 3D CAD VIEWPORT MOCKUP (LIGHTWEIGHT CANVAS)
+         ---------------------------------------------------------------------- */
+      const canvas = document.getElementById('cad-canvas');
+      const ctx = canvas.getContext('2d');
+      let yaw = 0.65;
+      let pitch = 0.42;
+      let isDragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      document.getElementById('toggle-axis-btn').addEventListener('click', () => {
+        showAxis = !showAxis;
+        updateHudLabels();
+      });
+      document.getElementById('toggle-wire-btn').addEventListener('click', () => {
+        showWire = !showWire;
+        updateHudLabels();
+      });
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Pointer drag to orbit
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        yaw += dx * 0.01;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.01));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      canvas.addEventListener('pointerup', () => { isDragging = false; });
+      canvas.addEventListener('pointercancel', () => { isDragging = false; });
+
+      // Generate stylized molar crown mesh rings
+      const rings = 9;
+      const segs = 24;
+      const vertices = [];
+      for (let r = 0; r <= rings; r++) {
+        const t = r / rings; // 0 = cervical margin, 1 = occlusal table
+        const y = -0.65 + t * 1.25;
+        // Organic crown profile: tapers slightly at margin, bulges at equator, cusps at top
+        const baseRadius = 0.62 + Math.sin(t * Math.PI) * 0.24 - (t > 0.8 ? (t - 0.8) * 1.2 : 0);
+        const ringVerts = [];
+        for (let s = 0; s < segs; s++) {
+          const theta = (s / segs) * Math.PI * 2;
+          // 4-cusp molar contour modulation
+          const squircle = 1 + 0.09 * Math.cos(4 * theta);
+          const cuspLift = t > 0.72 ? Math.pow((t - 0.72) / 0.28, 1.4) * (0.14 * Math.cos(4 * theta - 0.6) + 0.05) : 0;
+          const rad = baseRadius * squircle;
+          ringVerts.push({
+            x: Math.cos(theta) * rad,
+            y: y + cuspLift,
+            z: Math.sin(theta) * rad
+          });
+        }
+        vertices.push(ringVerts);
+      }
+
+      function project(pt, w, h) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+        // Rotate Y (yaw)
+        const x1 = pt.x * cy - pt.z * sy;
+        const z1 = pt.x * sy + pt.z * cy;
+        // Rotate X (pitch)
+        const y2 = pt.y * cp - z1 * sp;
+        const z2 = pt.y * sp + z1 * cp;
+
+        const dist = 3.8;
+        const scale = Math.min(w, h) * 0.82 / (dist - z2);
+        return {
+          x: w * 0.5 + x1 * scale,
+          y: h * 0.54 - y2 * scale,
+          z: z2
+        };
+      }
+
+      function renderLoop() {
+        if (!isDragging) yaw += 0.0045;
+
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const styles = getComputedStyle(document.documentElement);
+        const accent = styles.getPropertyValue('--accent').trim();
+        const textMain = styles.getPropertyValue('--text-primary').trim();
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Subtle 3D Base Coordinate Grid
+        ctx.strokeStyle = isDark ? 'rgba(242, 234, 211, 0.09)' : 'rgba(25, 3, 33, 0.09)';
+        ctx.lineWidth = 1;
+        const gridHalf = 1.4;
+        const gridStep = 0.35;
+        for (let g = -gridHalf; g <= gridHalf + 0.001; g += gridStep) {
+          const p1 = project({ x: g, y: -0.68, z: -gridHalf }, w, h);
+          const p2 = project({ x: g, y: -0.68, z: gridHalf }, w, h);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+
+          const p3 = project({ x: -gridHalf, y: -0.68, z: g }, w, h);
+          const p4 = project({ x: gridHalf, y: -0.68, z: g }, w, h);
+          ctx.beginPath();
+          ctx.moveTo(p3.x, p3.y);
+          ctx.lineTo(p4.x, p4.y);
+          ctx.stroke();
+        }
+
+        // 2. Crown Wireframe / Contour Rings
+        const projected = vertices.map((ring) => ring.map((v) => project(v, w, h)));
+
+        if (showWire) {
+          // Horizontal rings
+          for (let r = 0; r <= rings; r++) {
+            ctx.beginPath();
+            for (let s = 0; s <= segs; s++) {
+              const p = projected[r][s % segs];
+              if (s === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            }
+            if (r === 0) {
+              // Margin line highlighted in accent
+              ctx.strokeStyle = accent;
+              ctx.lineWidth = 2;
+            } else {
+              ctx.strokeStyle = isDark ? 'rgba(242, 234, 211, 0.36)' : 'rgba(25, 3, 33, 0.36)';
+              ctx.lineWidth = 1;
+            }
+            ctx.stroke();
+          }
+
+          // Vertical meridians
+          ctx.strokeStyle = isDark ? 'rgba(242, 234, 211, 0.18)' : 'rgba(25, 3, 33, 0.18)';
+          ctx.lineWidth = 1;
+          for (let s = 0; s < segs; s += 2) {
+            ctx.beginPath();
+            for (let r = 0; r <= rings; r++) {
+              const p = projected[r][s];
+              if (r === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            }
+            ctx.stroke();
+          }
+        } else {
+          // Margin-only clean contour mode
+          ctx.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const p = projected[0][s % segs];
+            if (s === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        // 3. Insertion Axis 3D Vector Arrow (X-ray style)
+        if (showAxis) {
+          const origin = project({ x: 0, y: -0.65, z: 0 }, w, h);
+          const tip = project({ x: 0.08, y: 1.25, z: 0.06 }, w, h);
+
+          ctx.save();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(origin.x, origin.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Arrowhead
+          const angle = Math.atan2(tip.y - origin.y, tip.x - origin.x);
+          const headLen = 10;
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.moveTo(tip.x, tip.y);
+          ctx.lineTo(tip.x - headLen * Math.cos(angle - 0.4), tip.y - headLen * Math.sin(angle - 0.4));
+          ctx.lineTo(tip.x - headLen * Math.cos(angle + 0.4), tip.y - headLen * Math.sin(angle + 0.4));
+          ctx.closePath();
+          ctx.fill();
+
+          // Centroid dot
+          ctx.fillStyle = textMain;
+          ctx.beginPath();
+          ctx.arc(origin.x, origin.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      requestAnimationFrame(renderLoop);
+    })();
+  </script>
+</body>
+</html>
