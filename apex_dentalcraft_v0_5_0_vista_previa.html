@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex DentalCraft v0.5.0 — CAD Dental Open Source en Rust</title>
+  <meta name="description" content="Software CAD dental libre y gratuito (GPLv3) escrito en Rust y OpenGL. Menos de 30 MB, ajuste oclusal, puentes y diseño protésico nativo." />
+
+  <!-- Favicon con el logo del proyecto -->
+  <link rel="icon" type="image/jpeg" href="assets/apexcraft.jpg" />
+  <link rel="apple-touch-icon" href="assets/apexcraft.jpg" />
+
+  <!-- Open Graph / Compartir en WhatsApp y Discord -->
+  <meta property="og:title" content="Apex DentalCraft v0.5.0 — CAD Dental Open Source" />
+  <meta property="og:description" content="CAD dental nativo en Rust/OpenGL (< 30 MB, GPLv3). Libre para técnicos dentales." />
+  <meta property="og:image" content="https://apexcraft.tech/assets/apexcraft.jpg" />
+  <meta property="og:url" content="https://apexcraft.tech/" />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --accent: #8257ff;
+      --accent-hover: #6d3ff5;
+      --accent-soft: rgba(130, 87, 255, 0.14);
+      --discord: #5865F2;
+      --discord-hover: #4752C4;
+      --radius: 10px;
+      --radius-lg: 16px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --container: 1180px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f0916;
+      --bg-elev: #170f22;
+      --bg-card: #1c1229;
+      --text: #f4f1f8;
+      --text-muted: #aba2ba;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --grid-line: rgba(130, 87, 255, 0.06);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f3ec;
+      --bg-elev: #fbf9f5;
+      --bg-card: #ffffff;
+      --text: #16111f;
+      --text-muted: #5b5369;
+      --border: rgba(22, 17, 31, 0.11);
+      --border-strong: rgba(22, 17, 31, 0.20);
+      --grid-line: rgba(130, 87, 255, 0.055);
+      --shadow: 0 18px 42px rgba(22, 17, 31, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== NAVBAR ===== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-size: 1rem;
+    }
+
+    /* Recorte limpio del logo para ocultar el marco negro exterior + respaldo SVG */
+    .brand-logo-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--accent);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 12px rgba(130, 87, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.18);
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-logo-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      padding: 4px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .chip-btn:hover { border-color: var(--accent); }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 22px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(130, 87, 255, 0.30);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .btn-discord {
+      background: var(--discord);
+      color: #ffffff;
+    }
+    .btn-discord:hover { background: var(--discord-hover); }
+
+    /* ===== HERO (SWISS GRID) ===== */
+    .hero {
+      padding: 60px 0 48px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .badge-accent {
+      border-color: rgba(130, 87, 255, 0.45);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 36px;
+      align-items: end;
+      margin-bottom: 42px;
+    }
+
+    h1 {
+      font-size: clamp(2.35rem, 5vw, 4rem);
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+    }
+
+    .accent-text { color: var(--accent); }
+
+    .hero-copy p {
+      font-size: 1.06rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      max-width: 52ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ===== MAGICBAR (APEXDARK vs APEXLIGHT) ===== */
+    .showcase-shell {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .showcase-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .showcase-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+
+    .compare-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      --split: 50%;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+      background: #14091f;
+    }
+
+    .compare-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .compare-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .compare-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .compare-top-layer {
+      clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      will-change: clip-path;
+      z-index: 2;
+    }
+
+    .compare-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--split);
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.75);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .compare-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .compare-label {
+      position: absolute;
+      bottom: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      z-index: 3;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .compare-label-left {
+      left: 14px;
+      background: rgba(15, 9, 22, 0.80);
+      color: #f4f1f8;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .compare-label-right {
+      right: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #16111f;
+      border: 1px solid rgba(22, 17, 31, 0.15);
+    }
+
+    .compare-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: ew-resize;
+      z-index: 6;
+      touch-action: pan-y;
+    }
+
+    .showcase-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== METRICS STRIP ===== */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-cell {
+      padding: 28px 24px;
+      border-right: 1px solid var(--border);
+    }
+
+    .metric-cell:last-child { border-right: none; }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+
+    .metric-lbl {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== SECTIONS ===== */
+    section {
+      padding: 76px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    h2 {
+      font-size: clamp(1.7rem, 3vw, 2.45rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* ===== CARDS GRID ===== */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== ROADMAP ===== */
+    .roadmap-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .roadmap-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .roadmap-item.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .roadmap-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .version-tag {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .status-pill.live {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #22c55e;
+    }
+
+    .status-pill.next {
+      background: var(--accent-soft);
+      border-color: rgba(130, 87, 255, 0.45);
+      color: var(--accent);
+    }
+
+    .roadmap-item ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .roadmap-item li {
+      position: relative;
+      padding-left: 18px;
+    }
+
+    .roadmap-item li::before {
+      content: "—";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ===== SUSTAINABILITY & COMMUNITY ===== */
+    .support-box {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      align-items: center;
+    }
+
+    .support-pillars {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .pillar {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .pillar strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+
+    .pillar span { color: var(--text-muted); }
+
+    .support-cta-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 24px;
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+
+    .support-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ===== EDUCATION ===== */
+    .edu-price {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      padding: 42px 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover { color: var(--text); }
+
+    /* ===== MODAL VOLUNTARIO DE DESCARGA ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(8, 5, 14, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 30px;
+      box-shadow: var(--shadow);
+      position: relative;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover { border-color: var(--accent); }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-card h3 {
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .modal-card p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-footnote {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .section-head,
+      .support-box,
+      .grid-3,
+      .roadmap-list {
+        grid-template-columns: 1fr;
+      }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .metric-cell:nth-child(2) { border-right: none; }
+      .metric-cell:nth-child(1),
+      .metric-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .grid-2,
+      .support-pillars { grid-template-columns: 1fr; }
+      .support-box { padding: 24px 18px; }
+      .hero { padding: 40px 0 36px; }
+      .btn { width: 100%; }
+      .compare-knob { width: 38px; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-logo-wrap">
+          <img src="assets/apexcraft.jpg" alt="Apex DentalCraft Logo" onerror="this.style.display='none'" />
+          <span class="brand-logo-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" width="100%" height="100%">
+              <path d="M16 58c1-12 4-22 6-30 2-9 9-16 19-16 8 0 15 4 17 10 1 4-2 7-7 7h-9l12 4c1 3-2 6-6 6H35c-2 6-3 12-2 19H16Z" fill="#ffffff" stroke="#14091f" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="38" cy="21" r="2.5" fill="#14091f"/>
+              <path d="M40 29l2 3 2-3 2 3 2-3" stroke="#14091f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </span>
+        <span>APEX DENTALCRAFT</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#caracteristicas" data-i18n="nav_features">Capacidades</a>
+        <a href="#roadmap" data-i18n="nav_roadmap">Actualizaciones</a>
+        <a href="#sostenibilidad" data-i18n="nav_support">Sostenibilidad</a>
+        <a href="#cursos" data-i18n="nav_courses">Formación</a>
+      </nav>
+
+      <div class="nav-controls">
+        <button id="langToggle" class="chip-btn" type="button" aria-label="Cambiar idioma">EN</button>
+        <button id="themeToggle" class="chip-btn" type="button" aria-label="Cambiar tema">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== HERO ===== -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-meta">
+          <span class="badge badge-accent"><span class="dot"></span> <span data-i18n="badge_version">v0.5.0 Disponible</span></span>
+          <span class="badge" data-i18n="badge_size">&lt; 30 MB Nativo</span>
+          <span class="badge">Rust + OpenGL</span>
+          <span class="badge">GPLv3 Open Source</span>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <h1 data-i18n="hero_title">CAD dental nativo.<br /><span class="accent-text">Sin rentas. Sin bloqueos.</span></h1>
+          </div>
+          <div class="hero-copy">
+            <p data-i18n="hero_desc">
+              Motor ligero escrito en Rust para diseñar coronas, puentes y ajustes oclusales en segundos. Hecho por y para técnicos dentales bajo licencia libre GPLv3.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary js-open-download">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span data-i18n="btn_download">Descargar v0.5.0</span>
+              </button>
+
+              <a href="https://discord.gg/PMJrQudxeN" target="_blank" rel="noopener noreferrer" class="btn btn-discord">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                <span data-i18n="btn_discord">Unirse a Discord</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== MAGICBAR COMPARADOR DE TEMAS ===== -->
+        <div class="showcase-shell">
+          <div class="showcase-bar">
+            <div class="showcase-bar-left">
+              <div class="window-dots"><span></span><span></span><span></span></div>
+              <span data-i18n="magic_title">Vista previa real v0.5.0 · Desliza la barra para comparar ApexDark / ApexLight</span>
+            </div>
+            <div class="preset-group">
+              <button type="button" class="preset-btn" data-preset="100">ApexDark</button>
+              <button type="button" class="preset-btn active" data-preset="50">50 / 50</button>
+              <button type="button" class="preset-btn" data-preset="0">ApexLight</button>
+            </div>
+          </div>
+
+          <div class="compare-stage" id="compareStage" style="--split: 50%;">
+            <!-- Capa base (derecha): Tema Claro (imagen real + respaldo vectorial exacto) -->
+            <div class="compare-layer" id="layerLight">
+              <img src="assets/ui-light.jpg" alt="Apex DentalCraft interfaz tema claro ApexLight" onerror="renderFallbackUI('layerLight', 'light')" />
+            </div>
+
+            <!-- Capa superior recortada (izquierda): Tema Oscuro (imagen real + respaldo vectorial exacto) -->
+            <div class="compare-layer compare-top-layer" id="layerDark">
+              <img src="assets/ui-dark.jpg" alt="Apex DentalCraft interfaz tema oscuro ApexDark" onerror="renderFallbackUI('layerDark', 'dark')" />
+            </div>
+
+            <!-- Etiquetas flotantes -->
+            <span class="compare-label compare-label-left">ApexDark</span>
+            <span class="compare-label compare-label-right">ApexLight</span>
+
+            <!-- Línea y perilla central -->
+            <div class="compare-line" aria-hidden="true">
+              <div class="compare-knob">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" transform="translate(-4, 0)"/>
+                  <polyline points="9 18 15 12 9 6" transform="translate(4, 0)"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Control nativo súper fluido (mouse, touch y teclado) -->
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+              step="0.2"
+              id="compareRange"
+              class="compare-range"
+              aria-label="Deslizador para comparar tema oscuro y tema claro"
+            />
+          </div>
+
+          <div class="showcase-footer">
+            <span data-i18n="magic_caption">Caso real: #36 Corona Individual en Zirconia Monolítica con mapa de grosores y herramientas de oclusión en vivo.</span>
+            <span style="font-family: var(--font-mono); font-size: 0.76rem;" data-i18n="magic_3d_note">Visor 3D interactivo (.glb) próximamente</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== METRICS ===== -->
+    <div class="container">
+      <div class="metrics-strip">
+        <div class="metric-cell">
+          <div class="metric-val">&lt; 30 MB</div>
+          <div class="metric-lbl" data-i18n="m_size">Ejecutable ligero sin dependencias pesadas</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">v0.5.0</div>
+          <div class="metric-lbl" data-i18n="m_ver">Ajuste oclusal, morphing y análisis clínico</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">Rust</div>
+          <div class="metric-lbl" data-i18n="m_rust">Rendimiento nativo y memoria segura</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">GPLv3</div>
+          <div class="metric-lbl" data-i18n="m_lic">Código abierto y gratis para siempre</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CAPABILITIES ===== -->
+    <section id="caracteristicas">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" data-i18n="cap_eyebrow">01 / Arquitectura clínica</span>
+            <h2 data-i18n="cap_title">Pensado para el flujo diario del laboratorio</h2>
+          </div>
+          <p class="section-desc" data-i18n="cap_desc">
+            Sin menús escondidos ni licencias anuales. Interfaz clara en 5 pasos (Casos, Modelo 3D, Margen, Diseño y Exportación CAM) adaptable a temas oscuro y claro en tiempo real.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-num">01</span>
+            <h3 data-i18n="c1_t">Ajuste Oclusal y Contactos</h3>
+            <p data-i18n="c1_d">Recorte oclusal, adaptación al antagonista, holguras configurables y control de contactos proximales M/D en milímetros exactos.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-num">02</span>
+            <h3 data-i18n="c2_t">Esculpido, Morphing y Puentes</h3>
+            <p data-i18n="c2_d">Pinceles de aumentar, quitar y suavizar con restricción a la normal de superficie, conectores y perfiles de emergencia cervical.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-num">03</span>
+            <h3 data-i18n="c3_t">Análisis Clínico y Exportación CAM</h3>
+            <p data-i18n="c3_d">Mapa de grosores mínimos, proximidad oclusal, corte transversal en vivo y validación lista para fresado o impresión 3D en STL.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ROADMAP / ACTUALIZACIONES ===== -->
+    <section id="roadmap">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" data-i18n="road_eyebrow">02 / Lista de actualizaciones</span>
+            <h2 data-i18n="road_title">Hoja de ruta transparente hacia la v1.0.0</h2>
+          </div>
+          <p class="section-desc" data-i18n="road_desc">
+            Desarrollo público y modular. Cada versión publica binarios probados en casos reales y código abierto en GitHub.
+          </p>
+        </div>
+
+        <div class="roadmap-list">
+          <div class="roadmap-item current">
+            <div class="roadmap-top">
+              <span class="version-tag">v0.5.0</span>
+              <span class="status-pill live" data-i18n="st_live">Actual</span>
+            </div>
+            <ul>
+              <li data-i18n="r05_1">Ajuste oclusal (recorte y adaptación al antagonista) y contactos proximales</li>
+              <li data-i18n="r05_2">Morphing anatómico, mapa de grosores y transparencia por capas</li>
+              <li data-i18n="r05_3">Interfaz dual en vivo: ApexDark y ApexLight</li>
+              <li data-i18n="r05_4">Ejecutable nativo optimizado por debajo de 30 MB</li>
+            </ul>
+          </div>
+
+          <div class="roadmap-item">
+            <div class="roadmap-top">
+              <span class="version-tag">v0.6.0</span>
+              <span class="status-pill next" data-i18n="st_next">En desarrollo</span>
+            </div>
+            <ul>
+              <li data-i18n="r06_1">Modo Frikipuente (+5 unidades) con margen basal y control de altura</li>
+              <li data-i18n="r06_2">Editor de mallas integrado para limpieza, cierre y reparación STL</li>
+              <li data-i18n="r06_3">Enganche sobre muñones y barra de refuerzo pura para implantes</li>
+              <li data-i18n="r06_4">Mejora continua del ajuste oclusal y flujos multi-unidad</li>
+            </ul>
+          </div>
+
+          <div class="roadmap-item">
+            <div class="roadmap-top">
+              <span class="version-tag">v0.8.0</span>
+              <span class="status-pill" data-i18n="st_plan">Planeado</span>
+            </div>
+            <ul>
+              <li data-i18n="r08_1">Módulo de modelos de impresión 3D con troqueles desmontables</li>
+              <li data-i18n="r08_2">Férulas oclusales y guardas personalizadas</li>
+              <li data-i18n="r08_3">Articulador virtual y exportación extendida para flujos CAM</li>
+            </ul>
+          </div>
+
+          <div class="roadmap-item">
+            <div class="roadmap-top">
+              <span class="version-tag">v1.0.0</span>
+              <span class="status-pill" data-i18n="st_goal">Meta Mayor</span>
+            </div>
+            <ul>
+              <li data-i18n="r10_1">Suite CAD dental completa de producción (coronas, puentes, barras y modelos)</li>
+              <li data-i18n="r10_2">Asistencia de diseño oclusal con IA local (ONNX en Rust)</li>
+              <li data-i18n="r10_3">Estabilidad multiplataforma en Windows y Linux</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SOSTENIBILIDAD, DONATIVOS Y COMUNIDAD ===== -->
+    <section id="sostenibilidad">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" data-i18n="sup_eyebrow">03 / Sostenibilidad y Comunidad</span>
+            <h2 data-i18n="sup_title">Libre para todos, sostenido por la comunidad</h2>
+          </div>
+          <p class="section-desc" data-i18n="sup_desc">
+            Apex DentalCraft es un proyecto independiente bajo licencia GPLv3. Descargarlo y usarlo en tu laboratorio es y será siempre gratuito; cualquier donativo es 100% voluntario y se agradece enormemente.
+          </p>
+        </div>
+
+        <div class="support-box">
+          <div>
+            <h3 style="font-size: 1.35rem; margin-bottom: 10px;" data-i18n="sup_why_t">¿Por qué importa tu apoyo y cómo se sostiene el proyecto?</h3>
+            <p style="color: var(--text-muted); font-size: 0.96rem;" data-i18n="sup_why_d">
+              No hay inversionistas ni suscripciones escondidas detrás de Apex DentalCraft. Los aportes voluntarios ayudan directamente a dedicar más horas a programar nuevas herramientas clínicas y mantener el ecosistema abierto para técnicos y estudiantes.
+            </p>
+
+            <div class="support-pillars">
+              <div class="pillar">
+                <strong data-i18n="pil_1_t">Desarrollo en Rust</strong>
+                <span data-i18n="pil_1_d">Nuevos módulos como Frikipuente, editor de mallas y algoritmos oclusales.</span>
+              </div>
+              <div class="pillar">
+                <strong data-i18n="pil_2_t">Infraestructura web</strong>
+                <span data-i18n="pil_2_d">Dominio apexcraft.tech, documentación técnica y distribución de builds.</span>
+              </div>
+              <div class="pillar">
+                <strong data-i18n="pil_3_t">Validación real</strong>
+                <span data-i18n="pil_3_d">Pruebas de fresado, impresión 3D y ajuste clínico en laboratorio.</span>
+              </div>
+              <div class="pillar">
+                <strong data-i18n="pil_4_t">Comunidad abierta</strong>
+                <span data-i18n="pil_4_d">Soporte entre técnicos, reporte de bugs y formación gratuita.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="support-cta-panel">
+            <a href="https://paypal.me/ApexCraft" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span data-i18n="btn_donate">Hacer un aporte voluntario</span>
+            </a>
+
+            <a href="https://discord.gg/PMJrQudxeN" target="_blank" rel="noopener noreferrer" class="btn btn-discord">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+              <span data-i18n="btn_discord_comm">Comunidad ApexCraft en Discord</span>
+            </a>
+
+            <button type="button" class="btn btn-secondary js-open-download">
+              <span data-i18n="btn_download_short">Descargar gratis (GitHub)</span>
+            </button>
+
+            <p class="support-note" data-i18n="sup_disclaimer">
+              Nunca es obligatorio donar para usar todas las funciones. También puedes apoyar compartiendo el proyecto, reportando errores o proponiendo mejoras en Discord.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FORMACIÓN Y ASESORÍAS ===== -->
+    <section id="cursos">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" data-i18n="edu_eyebrow">04 / Formación</span>
+            <h2 data-i18n="edu_title">Domina el flujo CAD digital</h2>
+          </div>
+          <p class="section-desc" data-i18n="edu_desc">
+            Aprende gratis desde cero con guías abiertas o acelera casos complejos con acompañamiento directo 1 a 1.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="card-num" data-i18n="edu_1_tag">NIVEL BÁSICO · ABIERTO</span>
+            <h3 data-i18n="edu_1_t">Curso Básico de Apex DentalCraft</h3>
+            <p data-i18n="edu_1_d">Instalación, trazado de márgenes, diseño de coronas individuales, contactos proximales, ajuste oclusal y exportación STL lista para laboratorio.</p>
+            <span class="edu-price" data-i18n="edu_1_p">Gratis en YouTube y comunidad Discord</span>
+          </div>
+
+          <div class="card">
+            <span class="card-num" data-i18n="edu_2_tag">INTERMEDIO Y AVANZADO · 1 A 1</span>
+            <h3 data-i18n="edu_2_t">Asesorías Personalizadas de Laboratorio</h3>
+            <p data-i18n="edu_2_d">Sesiones directas para puentes largos, optimización de flujo CAD/CAM, parámetros de fresado/impresión y resolución de casos reales.</p>
+            <a href="mailto:amg@apexcraft.tech?subject=Asesor%C3%ADa%20Apex%20DentalCraft" class="edu-price">amg@apexcraft.tech →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand" style="font-size: 0.92rem;">
+        <span class="brand-logo-wrap" style="width: 28px; height: 28px; border-radius: 7px;">
+          <img src="assets/apexcraft.jpg" alt="Apex DentalCraft" onerror="this.style.display='none'" />
+          <span class="brand-logo-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" width="100%" height="100%">
+              <path d="M16 58c1-12 4-22 6-30 2-9 9-16 19-16 8 0 15 4 17 10 1 4-2 7-7 7h-9l12 4c1 3-2 6-6 6H35c-2 6-3 12-2 19H16Z" fill="#ffffff" stroke="#14091f" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="38" cy="21" r="2.5" fill="#14091f"/>
+            </svg>
+          </span>
+        </span>
+        <span>Apex DentalCraft · GPLv3</span>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/amengarci/Apex-DentalCraft/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+        <a href="https://discord.gg/PMJrQudxeN" target="_blank" rel="noopener noreferrer">Discord</a>
+        <a href="https://paypal.me/ApexCraft" target="_blank" rel="noopener noreferrer">PayPal</a>
+        <a href="mailto:amg@apexcraft.tech">amg@apexcraft.tech</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===== MODAL VOLUNTARIO ANTES DE DESCARGAR ===== -->
+  <div class="modal-backdrop" id="downloadModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeModalBtn" aria-label="Cerrar">✕</button>
+
+      <div class="modal-head">
+        <span class="brand-logo-wrap" style="width: 34px; height: 34px;">
+          <img src="assets/apexcraft.jpg" alt="Apex DentalCraft" onerror="this.style.display='none'" />
+          <span class="brand-logo-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" width="100%" height="100%">
+              <path d="M16 58c1-12 4-22 6-30 2-9 9-16 19-16 8 0 15 4 17 10 1 4-2 7-7 7h-9l12 4c1 3-2 6-6 6H35c-2 6-3 12-2 19H16Z" fill="#ffffff" stroke="#14091f" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="38" cy="21" r="2.5" fill="#14091f"/>
+            </svg>
+          </span>
+        </span>
+        <span class="badge badge-accent">v0.5.0 · &lt; 30 MB</span>
+      </div>
+
+      <h3 id="modalTitle" data-i18n="mod_title">Tu descarga gratis está lista</h3>
+      <p data-i18n="mod_desc">
+        Apex DentalCraft es 100% gratuito y libre bajo GPLv3. Si este proyecto te ahorra tiempo en el laboratorio y está en tus posibilidades, un aporte voluntario nos ayuda a seguir desarrollando nuevas funciones. Nunca es obligatorio.
+      </p>
+
+      <div class="modal-actions">
+        <a href="https://paypal.me/ApexCraft" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span data-i18n="mod_donate">Apoyar el desarrollo (PayPal)</span>
+        </a>
+
+        <a href="https://github.com/amengarci/Apex-DentalCraft/releases" target="_blank" rel="noopener noreferrer" id="proceedDownloadBtn" class="btn btn-secondary">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="mod_continue">Continuar a la descarga gratis (GitHub)</span>
+        </a>
+      </div>
+
+      <p class="modal-footnote" data-i18n="mod_foot">Sin esperas · Sin registro · Open Source GPLv3</p>
+    </div>
+  </div>
+
+  <script>
+    // ===== 0. RESPALDO VECTORIAL PIXEL-ALINEADO PARA LA VISTA PREVIA =====
+    // Si assets/ui-dark.jpg o assets/ui-light.jpg no existen en el entorno de vista previa,
+    // genera automáticamente una réplica fiel de la interfaz v0.5.0 (#36 Corona Individual) en ambos temas.
+    function renderFallbackUI(containerId, mode) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const isDark = mode === 'dark';
+      const p = isDark ? {
+        bg: '#190d28',
+        grid: 'rgba(130,87,255,0.13)',
+        topBar: '#1f1030',
+        panel: 'rgba(28, 15, 44, 0.92)',
+        panelBorder: 'rgba(130, 87, 255, 0.38)',
+        inputBg: '#27153d',
+        text: '#f2edf9',
+        muted: '#a799bd',
+        pillBg: '#26143b',
+        activePillBg: '#f4f1f8',
+        activePillTxt: '#190d28',
+        archBase: '#c9c2ce',
+        archHi: '#ece7f0',
+        archShade: '#7d7487',
+        btnBorder: 'rgba(167, 139, 250, 0.4)'
+      } : {
+        bg: '#ede7d9',
+        grid: 'rgba(120,104,84,0.11)',
+        topBar: '#f5f0e6',
+        panel: 'rgba(255, 254, 251, 0.94)',
+        panelBorder: 'rgba(110, 96, 128, 0.28)',
+        inputBg: '#f0ebe0',
+        text: '#1c1526',
+        muted: '#665d73',
+        pillBg: '#efe9dc',
+        activePillBg: '#7c3aed',
+        activePillTxt: '#ffffff',
+        archBase: '#cbc5be',
+        archHi: '#ece8e2',
+        archShade: '#8b847c',
+        btnBorder: 'rgba(124, 58, 237, 0.35)'
+      };
+
+      el.innerHTML = `
+        <svg viewBox="0 0 1280 752" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="grid-${mode}" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M 32 0 L 0 0 0 32" fill="none" stroke="${p.grid}" stroke-width="1"/>
+            </pattern>
+            <radialGradient id="archGrad-${mode}" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="${p.archHi}"/>
+              <stop offset="60%" stop-color="${p.archBase}"/>
+              <stop offset="100%" stop-color="${p.archShade}"/>
+            </radialGradient>
+            <radialGradient id="crownGrad-${mode}" cx="42%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#fff6cf"/>
+              <stop offset="55%" stop-color="#e9d28b"/>
+              <stop offset="100%" stop-color="#b99b52"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Fondo y rejilla 3D -->
+          <rect width="1280" height="752" fill="${p.bg}"/>
+          <rect width="1280" height="752" fill="url(#grid-${mode})"/>
+
+          <!-- Arcada dental 3D estilizada + Corona #36 en cera diagnóstica -->
+          <g transform="translate(0, 12)">
+            <!-- Base de encía/modelo yeso -->
+            <path d="M -20 752 L -20 620 C 90 580, 180 560, 290 555 C 390 545, 480 495, 580 420 C 700 320, 810 210, 930 185 C 1020 170, 1085 215, 1060 315 C 1025 460, 910 615, 760 752 Z" fill="url(#archGrad-${mode})" opacity="0.96"/>
+            <!-- Premolares / Molares adyacentes -->
+            <ellipse cx="220" cy="650" rx="115" ry="95" fill="url(#archGrad-${mode})" stroke="${p.archShade}" stroke-opacity="0.35" stroke-width="2"/>
+            <ellipse cx="445" cy="595" rx="110" ry="88" fill="url(#archGrad-${mode})" stroke="${p.archShade}" stroke-opacity="0.35" stroke-width="2"/>
+            <ellipse cx="645" cy="520" rx="95" ry="76" fill="url(#archGrad-${mode})" stroke="${p.archShade}" stroke-opacity="0.35" stroke-width="2"/>
+            <ellipse cx="905" cy="275" rx="88" ry="68" fill="url(#archGrad-${mode})" stroke="${p.archShade}" stroke-opacity="0.35" stroke-width="2"/>
+            <!-- Corona #36 destacada en Cera Diagnóstica -->
+            <path d="M 650 390 C 660 330, 725 295, 805 305 C 885 315, 935 375, 920 445 C 905 510, 825 545, 745 535 C 675 525, 640 455, 650 390 Z" fill="url(#crownGrad-${mode})" stroke="#a6863d" stroke-width="2.5"/>
+            <!-- Surcos oclusales y punto de contacto -->
+            <path d="M 705 395 C 745 385, 795 390, 845 415 M 780 335 C 775 385, 765 440, 755 485" fill="none" stroke="#9e7f38" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+            <ellipse cx="865" cy="435" rx="12" ry="18" transform="rotate(-18 865 435)" fill="#f59e0b" opacity="0.82"/>
+          </g>
+
+          <!-- Barra superior de la aplicación -->
+          <rect width="1280" height="44" fill="${p.topBar}"/>
+          <line x1="0" y1="44" x2="1280" y2="44" stroke="${p.panelBorder}" stroke-width="1"/>
+          <rect x="12" y="8" width="28" height="28" rx="6" fill="#8257ff"/>
+          <text x="48" y="27" fill="${p.text}" font-family="Inter, sans-serif" font-size="13" font-weight="800">APEX DENTALCRAFT</text>
+
+          <!-- Pasos superiores -->
+          <g font-family="Inter, sans-serif" font-size="11.5" font-weight="600">
+            <rect x="198" y="10" width="66" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+            <text x="231" y="26" text-anchor="middle" fill="${p.muted}">1. Casos</text>
+            <rect x="272" y="10" width="84" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+            <text x="314" y="26" text-anchor="middle" fill="${p.muted}">2. Modelo 3D</text>
+            <rect x="364" y="10" width="74" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+            <text x="401" y="26" text-anchor="middle" fill="${p.muted}">3. Margen</text>
+            <rect x="446" y="10" width="76" height="24" rx="5" fill="${p.activePillBg}"/>
+            <text x="484" y="26" text-anchor="middle" fill="${p.activePillTxt}">4. Diseño</text>
+            <rect x="530" y="10" width="76" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+            <text x="568" y="26" text-anchor="middle" fill="${p.muted}">5. Exportar</text>
+            <rect x="614" y="10" width="76" height="24" rx="5" fill="rgba(56,189,248,0.16)" stroke="rgba(56,189,248,0.5)"/>
+            <text x="652" y="26" text-anchor="middle" fill="${isDark ? '#7dd3fc' : '#0284c7'}">Visor STL</text>
+          </g>
+
+          <text x="1110" y="26" text-anchor="end" fill="${p.muted}" font-family="JetBrains Mono, monospace" font-size="11">Demo | #36 Corona Individual (Zirconia Monolítica)</text>
+          <rect x="1126" y="10" width="64" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+          <text x="1158" y="26" text-anchor="middle" fill="${p.text}" font-family="JetBrains Mono, monospace" font-size="11">Ctrl+Z</text>
+          <rect x="1198" y="10" width="68" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+          <text x="1232" y="26" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">Config.</text>
+
+          <!-- Barra flotante central de vistas -->
+          <rect x="440" y="58" width="400" height="30" rx="8" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="640" y="77" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="11.5" font-weight="500">Oclusal (+Z)  ·  Inferior (-Z)  ·  Vestibular  ·  Lingual  ·  Proximal  ·  Iso  ·  Centrar</text>
+
+          <!-- Panel Izquierdo 1: Pieza, Material y Librería -->
+          <rect x="16" y="60" width="290" height="194" rx="10" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="30" y="82" fill="${p.text}" font-family="Inter, sans-serif" font-size="12" font-weight="700">▼  1. Pieza, Material y Librería</text>
+          <rect x="28" y="94" width="266" height="24" rx="5" fill="${p.inputBg}" stroke="${p.panelBorder}"/>
+          <text x="38" y="110" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">#36 — Corona Individual</text>
+          <rect x="28" y="124" width="266" height="24" rx="5" fill="${p.inputBg}" stroke="${p.panelBorder}"/>
+          <text x="38" y="140" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">Zirconia Monolítica (3Y-TZP Alta Resistencia)</text>
+          <rect x="28" y="154" width="266" height="24" rx="5" fill="${p.inputBg}" stroke="${p.panelBorder}"/>
+          <text x="38" y="170" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">LIBRERIA APEX DETAILED (16 FDI)</text>
+          <text x="30" y="196" fill="#22c55e" font-family="JetBrains Mono, monospace" font-size="10">✓ Cemento 45 µm | Banda 1.0 mm | Mín. 0.60 mm</text>
+          <rect x="28" y="212" width="126" height="28" rx="6" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="91" y="230" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="11" font-weight="600">Pos. Aproximada</text>
+          <rect x="162" y="212" width="132" height="28" rx="6" fill="#8257ff"/>
+          <text x="228" y="230" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="11" font-weight="700">★ Adaptar al Margen</text>
+
+          <!-- Panel Izquierdo 2: Transf., Morphing y Puentes -->
+          <rect x="16" y="266" width="248" height="170" rx="10" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="30" y="288" fill="${p.text}" font-family="Inter, sans-serif" font-size="12" font-weight="700">▼  2. Transf., Morphing y Puentes</text>
+          <rect x="28" y="302" width="96" height="24" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+          <text x="76" y="318" text-anchor="middle" fill="${p.muted}" font-family="Inter, sans-serif" font-size="11">Transformar</text>
+          <rect x="132" y="302" width="96" height="24" rx="5" fill="#8257ff"/>
+          <text x="180" y="318" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="11" font-weight="600">Morphing</text>
+          <text x="30" y="348" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">+ Aumentar    − Quitar    ≈ Suavizar</text>
+          <text x="30" y="374" fill="${p.muted}" font-family="JetBrains Mono, monospace" font-size="10.5">Zona: ──────●─── 2.40 mm</text>
+          <text x="30" y="396" fill="${p.muted}" font-family="Inter, sans-serif" font-size="10.5">○ Restringir a normal de superficie</text>
+          <rect x="28" y="406" width="106" height="22" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+          <text x="81" y="421" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Deshacer (Ctrl+Z)</text>
+          <rect x="142" y="406" width="88" height="22" rx="5" fill="${p.pillBg}" stroke="${p.panelBorder}"/>
+          <text x="186" y="421" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Reiniciar</text>
+
+          <!-- Panel Derecho 1: Menú de Transparencias 3D -->
+          <rect x="1008" y="60" width="256" height="202" rx="10" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="1022" y="82" fill="${p.text}" font-family="Inter, sans-serif" font-size="12" font-weight="700">▼  Menú de Transparencias 3D</text>
+          <g font-family="Inter, sans-serif" font-size="11" fill="${p.muted}">
+            <text x="1024" y="106">✓ Espacio Cemento</text><text x="1250" y="106" text-anchor="end">55%</text>
+            <text x="1024" y="128">✓ Grosor Mínimo</text><text x="1250" y="128" text-anchor="end">45%</text>
+            <text x="1024" y="150" fill="${p.text}" font-weight="600">✓ #36 Corona</text><text x="1250" y="150" text-anchor="end">100%</text>
+            <text x="1024" y="172">✓ Modelo (Muñón)</text><text x="1250" y="172" text-anchor="end">100%</text>
+            <text x="1024" y="194">✓ Antagonista</text><text x="1250" y="194" text-anchor="end">40%</text>
+          </g>
+          <rect x="1022" y="210" width="228" height="24" rx="5" fill="${p.inputBg}" stroke="${p.panelBorder}"/>
+          <text x="1032" y="226" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">Estética: Cera Diagnóstica</text>
+
+          <!-- Panel Derecho 2: Análisis Clínico -->
+          <rect x="1008" y="274" width="256" height="86" rx="10" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="1022" y="296" fill="${p.text}" font-family="Inter, sans-serif" font-size="12" font-weight="700">▼  Análisis Clínico</text>
+          <text x="1024" y="320" fill="${p.text}" font-family="Inter, sans-serif" font-size="11">Proximidad Oclusal    Mapa de Grosores</text>
+          <rect x="1084" y="330" width="96" height="20" rx="4" fill="#8257ff"/>
+          <text x="1132" y="344" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="10">Solo pieza activa</text>
+
+          <!-- Panel Derecho 3: Herramientas Inteligentes -->
+          <rect x="1008" y="372" width="256" height="236" rx="10" fill="${p.panel}" stroke="${p.panelBorder}"/>
+          <text x="1022" y="394" fill="${p.text}" font-family="Inter, sans-serif" font-size="12" font-weight="700">▼  Herramientas Inteligentes</text>
+          <text x="1022" y="416" fill="${p.muted}" font-family="JetBrains Mono, monospace" font-size="10.5">Holgura Ocl.: ───●──── +0.00 mm</text>
+          <rect x="1022" y="426" width="110" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1077" y="442" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Recortar Ocl.</text>
+          <rect x="1140" y="426" width="110" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1195" y="442" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Adaptar Antag.</text>
+
+          <text x="1022" y="472" fill="${p.muted}" font-family="JetBrains Mono, monospace" font-size="10.5">Proximal: ────●─── -0.02 mm</text>
+          <rect x="1022" y="482" width="228" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1136" y="498" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Contactos Proximales (M/D)</text>
+
+          <rect x="1022" y="514" width="110" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1077" y="530" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Grosor Mín.</text>
+          <rect x="1140" y="514" width="110" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1195" y="530" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Suavizado</text>
+
+          <rect x="1022" y="554" width="228" height="24" rx="5" fill="${p.pillBg}" stroke="${p.btnBorder}"/>
+          <text x="1136" y="570" text-anchor="middle" fill="${p.text}" font-family="Inter, sans-serif" font-size="10.5">Perfil Emergencia Cervical</text>
+
+          <!-- Botón Validar CAM abajo a la derecha -->
+          <rect x="1044" y="694" width="220" height="34" rx="7" fill="${isDark ? '#ffffff' : '#7c3aed'}"/>
+          <text x="1154" y="716" text-anchor="middle" fill="${isDark ? '#14091f' : '#ffffff'}" font-family="Inter, sans-serif" font-size="12" font-weight="700">Validar CAM y Exportar STL Final</text>
+        </svg>
+      `;
+    }
+
+    // ===== 1. MAGICBAR (APEXDARK vs APEXLIGHT) =====
+    const stage = document.getElementById('compareStage');
+    const range = document.getElementById('compareRange');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+
+    function setSplit(val) {
+      const clamped = Math.max(0, Math.min(100, parseFloat(val)));
+      stage.style.setProperty('--split', clamped + '%');
+      range.value = clamped;
+      presetBtns.forEach(btn => {
+        btn.classList.toggle('active', parseFloat(btn.dataset.preset) === Math.round(clamped));
+      });
+    }
+
+    range.addEventListener('input', (e) => setSplit(e.target.value));
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => setSplit(btn.dataset.preset));
+    });
+
+    // ===== 2. MODAL VOLUNTARIO DE DESCARGA =====
+    const modal = document.getElementById('downloadModal');
+    const openBtns = document.querySelectorAll('.js-open-download');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const proceedBtn = document.getElementById('proceedDownloadBtn');
+
+    function openModal() {
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    openBtns.forEach(b => b.addEventListener('click', openModal));
+    closeBtn.addEventListener('click', closeModal);
+    proceedBtn.addEventListener('click', () => setTimeout(closeModal, 250));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    // ===== 3. THEME TOGGLE (APEXDARK / APEXLIGHT) =====
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+
+    function applyTheme(theme) {
+      htmlEl.setAttribute('data-theme', theme);
+      try { localStorage.setItem('apex_theme', theme); } catch (e) {}
+      themeToggle.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+    }
+
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('apex_theme') || 'dark'; } catch (e) {}
+    applyTheme(savedTheme);
+
+    themeToggle.addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    // ===== 4. BILINGUAL TOGGLE (ES / EN) =====
+    const dict = {
+      es: {
+        nav_features: 'Capacidades',
+        nav_roadmap: 'Actualizaciones',
+        nav_support: 'Sostenibilidad',
+        nav_courses: 'Formación',
+        badge_version: 'v0.5.0 Disponible',
+        badge_size: '< 30 MB Nativo',
+        hero_title: 'CAD dental nativo.<br /><span class="accent-text">Sin rentas. Sin bloqueos.</span>',
+        hero_desc: 'Motor ligero escrito en Rust para diseñar coronas, puentes y ajustes oclusales en segundos. Hecho por y para técnicos dentales bajo licencia libre GPLv3.',
+        btn_download: 'Descargar v0.5.0',
+        btn_discord: 'Unirse a Discord',
+        magic_title: 'Vista previa real v0.5.0 · Desliza la barra para comparar ApexDark / ApexLight',
+        magic_caption: 'Caso real: #36 Corona Individual en Zirconia Monolítica con mapa de grosores y herramientas de oclusión en vivo.',
+        magic_3d_note: 'Visor 3D interactivo (.glb) próximamente',
+        m_size: 'Ejecutable ligero sin dependencias pesadas',
+        m_ver: 'Ajuste oclusal, morphing y análisis clínico',
+        m_rust: 'Rendimiento nativo y memoria segura',
+        m_lic: 'Código abierto y gratis para siempre',
+        cap_eyebrow: '01 / Arquitectura clínica',
+        cap_title: 'Pensado para el flujo diario del laboratorio',
+        cap_desc: 'Sin menús escondidos ni licencias anuales. Interfaz clara en 5 pasos (Casos, Modelo 3D, Margen, Diseño y Exportación CAM) adaptable a temas oscuro y claro en tiempo real.',
+        c1_t: 'Ajuste Oclusal y Contactos',
+        c1_d: 'Recorte oclusal, adaptación al antagonista, holguras configurables y control de contactos proximales M/D en milímetros exactos.',
+        c2_t: 'Esculpido, Morphing y Puentes',
+        c2_d: 'Pinceles de aumentar, quitar y suavizar con restricción a la normal de superficie, conectores y perfiles de emergencia cervical.',
+        c3_t: 'Análisis Clínico y Exportación CAM',
+        c3_d: 'Mapa de grosores mínimos, proximidad oclusal, corte transversal en vivo y validación lista para fresado o impresión 3D en STL.',
+        road_eyebrow: '02 / Lista de actualizaciones',
+        road_title: 'Hoja de ruta transparente hacia la v1.0.0',
+        road_desc: 'Desarrollo público y modular. Cada versión publica binarios probados en casos reales y código abierto en GitHub.',
+        st_live: 'Actual',
+        st_next: 'En desarrollo',
+        st_plan: 'Planeado',
+        st_goal: 'Meta Mayor',
+        r05_1: 'Ajuste oclusal (recorte y adaptación al antagonista) y contactos proximales',
+        r05_2: 'Morphing anatómico, mapa de grosores y transparencia por capas',
+        r05_3: 'Interfaz dual en vivo: ApexDark y ApexLight',
+        r05_4: 'Ejecutable nativo optimizado por debajo de 30 MB',
+        r06_1: 'Modo Frikipuente (+5 unidades) con margen basal y control de altura',
+        r06_2: 'Editor de mallas integrado para limpieza, cierre y reparación STL',
+        r06_3: 'Enganche sobre muñones y barra de refuerzo pura para implantes',
+        r06_4: 'Mejora continua del ajuste oclusal y flujos multi-unidad',
+        r08_1: 'Módulo de modelos de impresión 3D con troqueles desmontables',
+        r08_2: 'Férulas oclusales y guardas personalizadas',
+        r08_3: 'Articulador virtual y exportación extendida para flujos CAM',
+        r10_1: 'Suite CAD dental completa de producción (coronas, puentes, barras y modelos)',
+        r10_2: 'Asistencia de diseño oclusal con IA local (ONNX en Rust)',
+        r10_3: 'Estabilidad multiplataforma en Windows y Linux',
+        sup_eyebrow: '03 / Sostenibilidad y Comunidad',
+        sup_title: 'Libre para todos, sostenido por la comunidad',
+        sup_desc: 'Apex DentalCraft es un proyecto independiente bajo licencia GPLv3. Descargarlo y usarlo en tu laboratorio es y será siempre gratuito; cualquier donativo es 100% voluntario y se agradece enormemente.',
+        sup_why_t: '¿Por qué importa tu apoyo y cómo se sostiene el proyecto?',
+        sup_why_d: 'No hay inversionistas ni suscripciones escondidas detrás de Apex DentalCraft. Los aportes voluntarios ayudan directamente a dedicar más horas a programar nuevas herramientas clínicas y mantener el ecosistema abierto para técnicos y estudiantes.',
+        pil_1_t: 'Desarrollo en Rust',
+        pil_1_d: 'Nuevos módulos como Frikipuente, editor de mallas y algoritmos oclusales.',
+        pil_2_t: 'Infraestructura web',
+        pil_2_d: 'Dominio apexcraft.tech, documentación técnica y distribución de builds.',
+        pil_3_t: 'Validación real',
+        pil_3_d: 'Pruebas de fresado, impresión 3D y ajuste clínico en laboratorio.',
+        pil_4_t: 'Comunidad abierta',
+        pil_4_d: 'Soporte entre técnicos, reporte de bugs y formación gratuita.',
+        btn_donate: 'Hacer un aporte voluntario',
+        btn_discord_comm: 'Comunidad ApexCraft en Discord',
+        btn_download_short: 'Descargar gratis (GitHub)',
+        sup_disclaimer: 'Nunca es obligatorio donar para usar todas las funciones. También puedes apoyar compartiendo el proyecto, reportando errores o proponiendo mejoras en Discord.',
+        edu_eyebrow: '04 / Formación',
+        edu_title: 'Domina el flujo CAD digital',
+        edu_desc: 'Aprende gratis desde cero con guías abiertas o acelera casos complejos con acompañamiento directo 1 a 1.',
+        edu_1_tag: 'NIVEL BÁSICO · ABIERTO',
+        edu_1_t: 'Curso Básico de Apex DentalCraft',
+        edu_1_d: 'Instalación, trazado de márgenes, diseño de coronas individuales, contactos proximales, ajuste oclusal y exportación STL lista para laboratorio.',
+        edu_1_p: 'Gratis en YouTube y comunidad Discord',
+        edu_2_tag: 'INTERMEDIO Y AVANZADO · 1 A 1',
+        edu_2_t: 'Asesorías Personalizadas de Laboratorio',
+        edu_2_d: 'Sesiones directas para puentes largos, optimización de flujo CAD/CAM, parámetros de fresado/impresión y resolución de casos reales.',
+        mod_title: 'Tu descarga gratis está lista',
+        mod_desc: 'Apex DentalCraft es 100% gratuito y libre bajo GPLv3. Si este proyecto te ahorra tiempo en el laboratorio y está en tus posibilidades, un aporte voluntario nos ayuda a seguir desarrollando nuevas funciones. Nunca es obligatorio.',
+        mod_donate: 'Apoyar el desarrollo (PayPal)',
+        mod_continue: 'Continuar a la descarga gratis (GitHub)',
+        mod_foot: 'Sin esperas · Sin registro · Open Source GPLv3'
+      },
+      en: {
+        nav_features: 'Capabilities',
+        nav_roadmap: 'Updates',
+        nav_support: 'Sustainability',
+        nav_courses: 'Training',
+        badge_version: 'v0.5.0 Live',
+        badge_size: '< 30 MB Native',
+        hero_title: 'Native dental CAD.<br /><span class="accent-text">No rentals. No lock-in.</span>',
+        hero_desc: 'Lightweight Rust engine to design crowns, bridges, and occlusal adjustments in seconds. Built by and for dental technicians under GPLv3.',
+        btn_download: 'Download v0.5.0',
+        btn_discord: 'Join Discord',
+        magic_title: 'Real v0.5.0 preview · Drag the bar to compare ApexDark / ApexLight',
+        magic_caption: 'Real case: #36 Monolithic Zirconia Crown with live thickness map and occlusal tools.',
+        magic_3d_note: 'Interactive 3D viewer (.glb) coming soon',
+        m_size: 'Lightweight binary with zero bloat',
+        m_ver: 'Occlusal adjustment, morphing & clinical analysis',
+        m_rust: 'Native speed and memory safety',
+        m_lic: 'Open source and free forever',
+        cap_eyebrow: '01 / Clinical architecture',
+        cap_title: 'Built for everyday dental lab workflows',
+        cap_desc: 'No hidden menus or annual fees. Clean 5-step workflow (Cases, 3D Model, Margin, Design, CAM Export) with instant dark and light themes.',
+        c1_t: 'Occlusal & Proximal Adjustment',
+        c1_d: 'Occlusal cut, antagonist adaptation, custom clearance offsets, and M/D proximal contact control in exact millimeters.',
+        c2_t: 'Sculpting, Morphing & Bridges',
+        c2_d: 'Add, remove, and smooth brushes constrained to surface normals, connectors, and cervical emergence profiles.',
+        c3_t: 'Clinical Analysis & CAM Export',
+        c3_d: 'Minimum thickness map, occlusal proximity, live cross-section, and CAM validation ready for milling or 3D printing STL.',
+        road_eyebrow: '02 / Update roadmap',
+        road_title: 'Transparent roadmap toward v1.0.0',
+        road_desc: 'Public, modular development. Every release ships lab-tested binaries and open source code on GitHub.',
+        st_live: 'Current',
+        st_next: 'In Progress',
+        st_plan: 'Planned',
+        st_goal: 'Milestone',
+        r05_1: 'Occlusal adjustment (cut & antagonist adaptation) and proximal contacts',
+        r05_2: 'Anatomical morphing, thickness map, and layered transparency controls',
+        r05_3: 'Live dual interface themes: ApexDark and ApexLight',
+        r05_4: 'Optimized native binary under 30 MB',
+        r06_1: 'Frikipuente Mode (5+ unit bridges) with basal margin & height bar',
+        r06_2: 'Integrated Mesh Editor for STL cleanup, hole filling, and repair',
+        r06_3: 'Abutment engagement and pure implant reinforcement bar workflow',
+        r06_4: 'Ongoing refinement of occlusal adaptation and multi-unit workflows',
+        r08_1: '3D printable model builder with removable dies',
+        r08_2: 'Custom occlusal splints and nightguards',
+        r08_3: 'Virtual articulator and extended CAM export options',
+        r10_1: 'Full production dental CAD suite (crowns, bridges, bars, and models)',
+        r10_2: 'Local AI occlusal design assistance (ONNX in Rust)',
+        r10_3: 'Cross-platform stability across Windows and Linux',
+        sup_eyebrow: '03 / Sustainability & Community',
+        sup_title: 'Free for everyone, sustained by the community',
+        sup_desc: 'Apex DentalCraft is an independent GPLv3 project. Downloading and using it in your lab is and will always be free; any donation is 100% voluntary and deeply appreciated.',
+        sup_why_t: 'Why your support matters & how the project stays alive',
+        sup_why_d: 'There are no venture investors or hidden subscriptions behind Apex DentalCraft. Voluntary contributions go straight into development hours, clinical tools, and keeping dental CAD accessible for techs and students.',
+        pil_1_t: 'Rust Development',
+        pil_1_d: 'New modules like Frikipuente, mesh editor, and occlusal algorithms.',
+        pil_2_t: 'Web Infrastructure',
+        pil_2_d: 'apexcraft.tech domain, technical documentation, and release hosting.',
+        pil_3_t: 'Real Lab Validation',
+        pil_3_d: 'Milling, 3D printing, and real clinical fit testing.',
+        pil_4_t: 'Open Community',
+        pil_4_d: 'Peer support, bug tracking, and free educational content.',
+        btn_donate: 'Make a voluntary contribution',
+        btn_discord_comm: 'ApexCraft Community on Discord',
+        btn_download_short: 'Download for free (GitHub)',
+        sup_disclaimer: 'Donating is never required to unlock features. You can also support the project by sharing it, reporting bugs, or suggesting ideas on Discord.',
+        edu_eyebrow: '04 / Training',
+        edu_title: 'Master the digital CAD workflow',
+        edu_desc: 'Learn for free from scratch with open guides or speed up complex cases with 1-on-1 mentorship.',
+        edu_1_tag: 'BASIC LEVEL · OPEN',
+        edu_1_t: 'Apex DentalCraft Starter Course',
+        edu_1_d: 'Setup, margin tracing, single-crown design, proximal contacts, occlusal adjustment, and lab-ready STL export.',
+        edu_1_p: 'Free on YouTube & Discord community',
+        edu_2_tag: 'INTERMEDIATE & ADVANCED · 1-ON-1',
+        edu_2_t: 'Personalized Lab Consulting',
+        edu_2_d: 'Direct sessions for long-span bridges, CAD/CAM workflow optimization, milling/printing parameters, and real case troubleshooting.',
+        mod_title: 'Your free download is ready',
+        mod_desc: 'Apex DentalCraft is 100% free and open source under GPLv3. If it saves you time in the lab and you wish to contribute, a voluntary donation helps us keep building new features. Never required.',
+        mod_donate: 'Support development (PayPal)',
+        mod_continue: 'Continue to free download (GitHub)',
+        mod_foot: 'No waiting · No sign-up · Open Source GPLv3'
+      }
+    };
+
+    const langToggle = document.getElementById('langToggle');
+    let currentLang = 'es';
+    try { currentLang = localStorage.getItem('apex_lang') || 'es'; } catch (e) {}
+
+    function applyLang(lang) {
+      currentLang = lang;
+      try { localStorage.setItem('apex_lang', lang); } catch (e) {}
+      htmlEl.setAttribute('lang', lang);
+      langToggle.textContent = lang === 'es' ? 'EN' : 'ES';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[lang][key]) el.innerHTML = dict[lang][key];
+      });
+    }
+
+    applyLang(currentLang);
+    langToggle.addEventListener('click', () => {
+      applyLang(currentLang === 'es' ? 'en' : 'es');
+    });
+  </script>
+</body>
+</html>
