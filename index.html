@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apex DentalCraft v0.5.0 — CAD Dental Open Source en Rust</title>
+  <title>Apex DentalCraft v0.6.2 — CAD Dental Open Source en Rust</title>
   <meta name="description" content="Software CAD dental libre y gratuito (GPLv3) escrito en Rust y OpenGL. Menos de 30 MB, ajuste oclusal, puentes y diseño protésico nativo." />
 
   <!-- Favicon con el logo del proyecto -->
@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="assets/apexcraft.jpg" />
 
   <!-- Open Graph / Compartir en WhatsApp y Discord -->
-  <meta property="og:title" content="Apex DentalCraft v0.5.0 — CAD Dental Open Source" />
+  <meta property="og:title" content="Apex DentalCraft v0.6.2 — CAD Dental Open Source" />
   <meta property="og:description" content="CAD dental nativo en Rust/OpenGL (< 30 MB, GPLv3). Libre para técnicos dentales." />
   <meta property="og:image" content="https://apexcraft.tech/assets/apexcraft.jpg" />
   <meta property="og:url" content="https://apexcraft.tech/" />
@@ -902,7 +902,7 @@
     <section class="hero">
       <div class="container">
         <div class="hero-meta">
-          <span class="badge badge-accent"><span class="dot"></span> <span data-i18n="badge_version">v0.5.0 Disponible</span></span>
+          <span class="badge badge-accent"><span class="dot"></span> <span data-i18n="badge_version">v0.6.2 Disponible</span></span>
           <span class="badge" data-i18n="badge_size">&lt; 30 MB Nativo</span>
           <span class="badge">Rust + OpenGL</span>
           <span class="badge">GPLv3 Open Source</span>
@@ -919,7 +919,7 @@
             <div class="hero-actions">
               <button type="button" class="btn btn-primary js-open-download">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span data-i18n="btn_download">Descargar v0.5.0</span>
+                <span data-i18n="btn_download">Descargar v0.6.2</span>
               </button>
 
               <a href="https://discord.gg/PMJrQudxeN" target="_blank" rel="noopener noreferrer" class="btn btn-discord">
@@ -935,7 +935,7 @@
           <div class="showcase-bar">
             <div class="showcase-bar-left">
               <div class="window-dots"><span></span><span></span><span></span></div>
-              <span data-i18n="magic_title">Vista previa real v0.5.0 · Desliza la barra para comparar ApexDark / ApexLight</span>
+              <span data-i18n="magic_title">Vista previa real v0.6.2 · Desliza la barra para comparar ApexDark / ApexLight</span>
             </div>
             <div class="preset-group">
               <button type="button" class="preset-btn" data-preset="100">ApexDark</button>
@@ -998,7 +998,7 @@
           <div class="metric-lbl" data-i18n="m_size">Ejecutable ligero sin dependencias pesadas</div>
         </div>
         <div class="metric-cell">
-          <div class="metric-val">v0.5.0</div>
+          <div class="metric-val">v0.6.2</div>
           <div class="metric-lbl" data-i18n="m_ver">Ajuste oclusal, morphing y análisis clínico</div>
         </div>
         <div class="metric-cell">
@@ -1063,8 +1063,8 @@
         <div class="roadmap-list">
           <div class="roadmap-item current">
             <div class="roadmap-top">
-              <span class="version-tag">v0.5.0</span>
-              <span class="status-pill live" data-i18n="st_live">Actual</span>
+              <span class="version-tag">v0.6.2</span>
+              <span class="status-pill live" data-i18n="st_live">Aterior</span>
             </div>
             <ul>
               <li data-i18n="r05_1">Ajuste oclusal (recorte y adaptación al antagonista) y contactos proximales</li>
@@ -1077,7 +1077,7 @@
           <div class="roadmap-item">
             <div class="roadmap-top">
               <span class="version-tag">v0.6.0</span>
-              <span class="status-pill next" data-i18n="st_next">En desarrollo</span>
+              <span class="status-pill next" data-i18n="st_next">Actual</span>
             </div>
             <ul>
               <li data-i18n="r06_1">Modo Frikipuente (+5 unidades) con margen basal y control de altura</li>
@@ -1249,7 +1249,7 @@
             </svg>
           </span>
         </span>
-        <span class="badge badge-accent">v0.5.0 · &lt; 30 MB</span>
+        <span class="badge badge-accent">v0.6.2 · &lt; 30 MB</span>
       </div>
 
       <h3 id="modalTitle" data-i18n="mod_title">Tu descarga gratis está lista</h3>
@@ -1276,7 +1276,7 @@
   <script>
     // ===== 0. RESPALDO VECTORIAL PIXEL-ALINEADO PARA LA VISTA PREVIA =====
     // Si assets/ui-dark.jpg o assets/ui-light.jpg no existen en el entorno de vista previa,
-    // genera automáticamente una réplica fiel de la interfaz v0.5.0 (#36 Corona Individual) en ambos temas.
+    // genera automáticamente una réplica fiel de la interfaz v0.6.2 (#36 Corona Individual) en ambos temas.
     function renderFallbackUI(containerId, mode) {
       const el = document.getElementById(containerId);
       if (!el) return;
@@ -1534,13 +1534,13 @@
         nav_roadmap: 'Actualizaciones',
         nav_support: 'Sostenibilidad',
         nav_courses: 'Formación',
-        badge_version: 'v0.5.0 Disponible',
+        badge_version: 'v0.6.2 Disponible',
         badge_size: '< 30 MB Nativo',
         hero_title: 'CAD dental nativo.<br /><span class="accent-text">Sin rentas. Sin bloqueos.</span>',
         hero_desc: 'Motor ligero escrito en Rust para diseñar coronas, puentes y ajustes oclusales en segundos. Hecho por y para técnicos dentales bajo licencia libre GPLv3.',
-        btn_download: 'Descargar v0.5.0',
+        btn_download: 'Descargar v0.6.2',
         btn_discord: 'Unirse a Discord',
-        magic_title: 'Vista previa real v0.5.0 · Desliza la barra para comparar ApexDark / ApexLight',
+        magic_title: 'Vista previa real v0.6.2 · Desliza la barra para comparar ApexDark / ApexLight',
         magic_caption: 'Caso real: #36 Corona Individual en Zirconia Monolítica con mapa de grosores y herramientas de oclusión en vivo.',
         magic_3d_note: 'Visor 3D interactivo (.glb) próximamente',
         m_size: 'Ejecutable ligero sin dependencias pesadas',
@@ -1615,13 +1615,13 @@
         nav_roadmap: 'Updates',
         nav_support: 'Sustainability',
         nav_courses: 'Training',
-        badge_version: 'v0.5.0 Live',
+        badge_version: 'v0.6.2 Live',
         badge_size: '< 30 MB Native',
         hero_title: 'Native dental CAD.<br /><span class="accent-text">No rentals. No lock-in.</span>',
         hero_desc: 'Lightweight Rust engine to design crowns, bridges, and occlusal adjustments in seconds. Built by and for dental technicians under GPLv3.',
-        btn_download: 'Download v0.5.0',
+        btn_download: 'Download v0.6.2',
         btn_discord: 'Join Discord',
-        magic_title: 'Real v0.5.0 preview · Drag the bar to compare ApexDark / ApexLight',
+        magic_title: 'Real v0.6.2 preview · Drag the bar to compare ApexDark / ApexLight',
         magic_caption: 'Real case: #36 Monolithic Zirconia Crown with live thickness map and occlusal tools.',
         magic_3d_note: 'Interactive 3D viewer (.glb) coming soon',
         m_size: 'Lightweight binary with zero bloat',
